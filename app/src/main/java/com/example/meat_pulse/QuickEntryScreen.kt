@@ -6,22 +6,58 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickEntryScreen(
     viewModel: MainViewModel,
     modifier: Modifier = Modifier
 ) {
+    var selectedDate by remember { mutableStateOf(LocalDate.now()) }
+    // Par défaut : Midi avant 15h, Soir après
+    var selectedPeriod by remember {
+        mutableStateOf(if (LocalTime.now().hour < 15) MealPeriod.LUNCH else MealPeriod.DINNER)
+    }
     var selectedMeat by remember { mutableStateOf(MeatType.WHITE) }
     var selectedPortion by remember { mutableStateOf(Portion.MEDIUM) }
+    var showDatePicker by remember { mutableStateOf(false) }
+
     var snackbarMessage by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
+    val shortDateFormatter = remember { DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH) }
 
     LaunchedEffect(snackbarMessage) {
         snackbarMessage?.let {
             snackbarHostState.showSnackbar(it)
             snackbarMessage = null
+        }
+    }
+
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = selectedDate.atStartOfDay(ZoneId.of("UTC")).toInstant().toEpochMilli()
+        )
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { millis ->
+                        selectedDate = Instant.ofEpochMilli(millis).atZone(ZoneId.of("UTC")).toLocalDate()
+                    }
+                    showDatePicker = false
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("Annuler") }
+            }
+        ) {
+            DatePicker(state = datePickerState)
         }
     }
 
@@ -32,15 +68,42 @@ fun QuickEntryScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("1. Type de viande", style = MaterialTheme.typography.titleMedium)
+            // Choix Date & Période
+            Text("1. Moment du repas", style = MaterialTheme.typography.titleMedium)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = { showDatePicker = true },
+                    modifier = Modifier.weight(1.3f)
+                ) {
+                    val label = when (selectedDate) {
+                        LocalDate.now() -> "Aujourd'hui"
+                        LocalDate.now().minusDays(1) -> "Hier"
+                        else -> selectedDate.format(shortDateFormatter).replaceFirstChar { it.uppercase() }
+                    }
+                    Text(label)
+                }
+                SingleChoiceSegmentedControl(
+                    options = MealPeriod.values().map { it to it.label },
+                    selected = selectedPeriod,
+                    onSelected = { selectedPeriod = it },
+                    modifier = Modifier.weight(1.2f)
+                )
+            }
+
+            // Choix Viande
+            Text("2. Type de viande", style = MaterialTheme.typography.titleMedium)
             SingleChoiceSegmentedControl(
                 options = MeatType.values().map { it to it.label.substringBefore(" ") },
                 selected = selectedMeat,
                 onSelected = { selectedMeat = it }
             )
 
+            // Choix Portion (si viande sélectionnée)
             if (selectedMeat != MeatType.NONE) {
-                Text("2. Portion", style = MaterialTheme.typography.titleMedium)
+                Text("3. Portion", style = MaterialTheme.typography.titleMedium)
                 SingleChoiceSegmentedControl(
                     options = Portion.values().map { it to "${it.label.substringBefore(" ")} (${it.grams.toInt()}g)" },
                     selected = selectedPortion,
@@ -48,6 +111,7 @@ fun QuickEntryScreen(
                 )
             }
 
+            // Estimation instantanée
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -68,8 +132,8 @@ fun QuickEntryScreen(
 
             Button(
                 onClick = {
-                    viewModel.saveMeal(selectedMeat, selectedPortion) {
-                        snackbarMessage = "Repas enregistré !"
+                    viewModel.saveMeal(selectedDate, selectedPeriod, selectedMeat, selectedPortion) {
+                        snackbarMessage = "Repas (${selectedPeriod.label}) enregistré !"
                     }
                 },
                 modifier = Modifier
@@ -87,11 +151,11 @@ fun QuickEntryScreen(
 fun <T> SingleChoiceSegmentedControl(
     options: List<Pair<T, String>>,
     selected: T,
-    onSelected: (T) -> Unit
+    onSelected: (T) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {

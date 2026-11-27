@@ -15,12 +15,19 @@ enum class Portion(val label: String, val grams: Double) {
     LARGE("Grande (~200g)", 200.0)
 }
 
+enum class MealPeriod(val label: String) {
+    LUNCH("Midi"),
+    DINNER("Soir")
+}
+
 @Entity(tableName = "meals")
 data class MealEntry(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val timestamp: Long = System.currentTimeMillis(),
+    val dateEpochDay: Long, // Nombre de jours depuis 1970-01-01 (LocalDate.toEpochDay())
+    val mealPeriod: MealPeriod = MealPeriod.LUNCH,
     val meatType: MeatType,
-    val portion: Portion
+    val portion: Portion,
+    val updatedAt: Long = System.currentTimeMillis()
 ) {
     val grams: Double get() = if (meatType == MeatType.NONE) 0.0 else portion.grams
     val co2Kg: Double get() = (grams / 1000.0) * meatType.co2PerKg

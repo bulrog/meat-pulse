@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface MealDao {
-    @Query("SELECT * FROM meals ORDER BY timestamp DESC")
+    @Query("SELECT * FROM meals ORDER BY dateEpochDay DESC, mealPeriod DESC")
     fun getAllMeals(): Flow<List<MealEntry>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -27,7 +27,7 @@ interface MealDao {
     suspend fun deleteMeal(meal: MealEntry): Int
 }
 
-@Database(entities = [MealEntry::class], version = 1, exportSchema = false)
+@Database(entities = [MealEntry::class], version = 2, exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun mealDao(): MealDao
@@ -39,5 +39,7 @@ class Converters {
 
     @TypeConverter fun fromPortion(value: Portion): String = value.name
     @TypeConverter fun toPortion(value: String): Portion = Portion.valueOf(value)
-}
 
+    @TypeConverter fun fromMealPeriod(value: MealPeriod): String = value.name
+    @TypeConverter fun toMealPeriod(value: String): MealPeriod = MealPeriod.valueOf(value)
+}
