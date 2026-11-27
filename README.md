@@ -33,8 +33,8 @@ Transitioning towards more sustainable or balanced eating habits starts with awa
 | **Step 1: Setup & Data Layer** | Project setup, Room DB entity (`MealEntry`), DAO, and Enums (`MeatType`, `Portion`, `MealPeriod`) with gram/CO2e values. | ✅ Done |
 | **Step 2: Quick Entry Screen** | Compose screen with date/period picker (Today, Yesterday, DatePicker + Lunch/Dinner), meat chips, real-time CO2e preview, and saving. | ✅ Done |
 | **Step 3: History & Edition** | Feed of past logged meals with full edition (change date, lunch/dinner period, portion, meat type) and deletion. | ✅ Done |
-| **Step 4: Meal Reminders** | Configurable local notifications at regular meal times (e.g., lunch and dinner). | ⏳ Next |
-| **Step 5: Trends & Analytics** | Visual charts and statistics (daily/weekly/monthly aggregated intake in grams vs kg CO2e). | 📅 Planned |
+| **Step 4: Meal Reminders** | Configurable local notifications at regular meal times (12:00 lunch and 20:00 dinner) via WorkManager and permission handling. | ✅ Done |
+| **Step 5: Trends & Analytics** | Visual charts and statistics (daily/weekly/monthly aggregated intake in grams vs kg CO2e). | ⏳ Next |
 
 ---
 

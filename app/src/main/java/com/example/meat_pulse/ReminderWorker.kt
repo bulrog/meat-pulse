@@ -1,0 +1,114 @@
+package com.example.meat_pulse
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import java.time.Duration
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.util.concurrent.TimeUnit
+
+class ReminderWorker(
+    private val context: Context,
+    workerParams: WorkerParameters
+) : CoroutineWorker(context, workerParams) {
+
+    override suspend fun doWork(): Result {
+        val periodName = inputData.getString(KEY_PERIOD_NAME) ?: "ce repas"
+        showNotification(periodName)
+        return Result.success()
+    }
+
+    private fun showNotification(periodName: String) {
+        val channelId = "meal_reminders_channel"
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                channelId,
+                "Rappels de repas",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Notifications pour enregistrer les repas du midi et du soir"
+            }
+            notificationManager.createNotificationChannel(channel)
+        }
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val notification = NotificationCompat.Builder(context, channelId)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Meat Pulse 🥩")
+            .setContentText("C'est l'heure de noter votre repas ($periodName) !")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .build()
+
+        notificationManager.notify(if (periodName.contains("midi", true)) 101 else 102, notification)
+    }
+
+    companion object {
+        const val KEY_PERIOD_NAME = "key_period_name"
+        private const val LUNCH_WORK = "meat_pulse_lunch_reminder"
+        private const val DINNER_WORK = "meat_pulse_dinner_reminder"
+
+        fun scheduleAllReminders(context: Context, lunchHour: Int = 12, dinnerHour: Int = 20) {
+            scheduleDailyReminder(context, LUNCH_WORK, "Midi", lunchHour, 0)
+            scheduleDailyReminder(context, DINNER_WORK, "Soir", dinnerHour, 0)
+        }
+
+        fun cancelAllReminders(context: Context) {
+            val workManager = WorkManager.getInstance(context)
+            workManager.cancelUniqueWork(LUNCH_WORK)
+            workManager.cancelUniqueWork(DINNER_WORK)
+        }
+
+        private fun scheduleDailyReminder(
+            context: Context,
+            workName: String,
+            periodLabel: String,
+            targetHour: Int,
+            targetMinute: Int
+        ) {
+            val now = LocalDateTime.now()
+            var target = now.with(LocalTime.of(targetHour, targetMinute))
+            if (now.isAfter(target)) {
+                target = target.plusDays(1)
+            }
+            val initialDelayMinutes = Duration.between(now, target).toMinutes().coerceAtLeast(1)
+
+            val inputData = androidx.work.Data.Builder()
+                .putString(KEY_PERIOD_NAME, periodLabel)
+                .build()
+
+            val request = PeriodicWorkRequestBuilder<ReminderWorker>(24, TimeUnit.HOURS)
+                .setInitialDelay(initialDelayMinutes, TimeUnit.MINUTES)
+                .setInputData(inputData)
+                .build()
+
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                workName,
+                ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
+                request
+            )
+        }
+    }
+}

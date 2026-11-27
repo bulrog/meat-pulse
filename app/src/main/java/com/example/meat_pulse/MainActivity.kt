@@ -32,10 +32,16 @@ class MainActivity : ComponentActivity() {
 fun MainAppScaffold(viewModel: MainViewModel) {
     var selectedTab by remember { mutableIntStateOf(0) }
 
+    val title = when (selectedTab) {
+        0 -> "Meat Pulse - Saisie"
+        1 -> "Meat Pulse - Historique"
+        else -> "Meat Pulse - Rappels"
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (selectedTab == 0) "Meat Pulse - Saisie" else "Meat Pulse - Historique") },
+                title = { Text(title) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -56,18 +62,26 @@ fun MainAppScaffold(viewModel: MainViewModel) {
                     label = { Text("Historique") },
                     icon = { Text("📋") }
                 )
+                NavigationBarItem(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
+                    label = { Text("Rappels") },
+                    icon = { Text("⏰") }
+                )
             }
         },
         modifier = Modifier.fillMaxSize()
     ) { padding ->
-        if (selectedTab == 0) {
-            QuickEntryScreen(
+        when (selectedTab) {
+            0 -> QuickEntryScreen(
                 viewModel = viewModel,
                 modifier = Modifier.padding(padding)
             )
-        } else {
-            HistoryScreen(
+            1 -> HistoryScreen(
                 viewModel = viewModel,
+                modifier = Modifier.padding(padding)
+            )
+            2 -> SettingsScreen(
                 modifier = Modifier.padding(padding)
             )
         }
