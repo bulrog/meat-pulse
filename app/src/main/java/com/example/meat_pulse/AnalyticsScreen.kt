@@ -1,6 +1,7 @@
 package com.example.meat_pulse
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -11,19 +12,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 
 enum class TrendMetric(val label: String, val unit: String) {
-    GRAMS("Grammes de viande", "g"),
-    CO2("Empreinte carbone", "kg CO2e")
+    GRAMS("Grammes", "g"),
+    CO2("Carbone", "kg CO2e")
 }
 
-enum class TrendPeriod(val label: String, val days: Long) {
-    LAST_7_DAYS("7 jours", 7),
-    LAST_30_DAYS("30 jours", 30)
+enum class TrendViewMode(val label: String) {
+    LAST_7_DAYS("7 jours"),
+    LAST_30_DAYS("30 jours"),
+    FULL_YEAR("Année")
 }
 
 @Composable
@@ -33,23 +38,10 @@ fun AnalyticsScreen(
 ) {
     val meals by viewModel.allMeals.collectAsState()
     var selectedMetric by remember { mutableStateOf(TrendMetric.GRAMS) }
-    var selectedPeriod by remember { mutableStateOf(TrendPeriod.LAST_7_DAYS) }
+    var selectedMode by remember { mutableStateOf(TrendViewMode.LAST_7_DAYS) }
 
     val today = remember { LocalDate.now() }
-    val startDayEpoch = remember(selectedPeriod, today) {
-        today.minusDays(selectedPeriod.days - 1).toEpochDay()
-    }
-
-    // Filtrer les repas sur la période choisie
-    val periodMeals = remember(meals, startDayEpoch) {
-        meals.filter { it.dateEpochDay >= startDayEpoch }
-    }
-
-    val totalGrams = periodMeals.sumOf { it.grams }
-    val totalCo2 = periodMeals.sumOf { it.co2Kg }
-    val redMeatMealsCount = periodMeals.count { it.meatType == MeatType.RED }
-    val whiteMeatMealsCount = periodMeals.count { it.meatType == MeatType.WHITE }
-    val vegMealsCount = periodMeals.count { it.meatType == MeatType.NONE }
+    var selectedYearMonth by remember { mutableStateOf(YearMonth.now()) }
 
     Column(
         modifier = modifier
@@ -58,15 +50,15 @@ fun AnalyticsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Sélecteur de période
+        // Mode selector
         Text("Période d'analyse", style = MaterialTheme.typography.titleSmall)
         SingleChoiceSegmentedControl(
-            options = TrendPeriod.values().map { it to it.label },
-            selected = selectedPeriod,
-            onSelected = { selectedPeriod = it }
+            options = TrendViewMode.values().map { it to it.label },
+            selected = selectedMode,
+            onSelected = { selectedMode = it }
         )
 
-        // Sélecteur d'unité
+        // Metric selector
         Text("Métrique affichée", style = MaterialTheme.typography.titleSmall)
         SingleChoiceSegmentedControl(
             options = TrendMetric.values().map { it to it.label },
@@ -74,90 +66,291 @@ fun AnalyticsScreen(
             onSelected = { selectedMetric = it }
         )
 
-        // Résumé en chiffres
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "Total sur les ${selectedPeriod.label} :",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                val mainValueText = if (selectedMetric == TrendMetric.GRAMS) {
-                    "${totalGrams.toInt()} g de viande"
-                } else {
-                    "${String.format(Locale.getDefault(), "%.2f", totalCo2)} kg CO2e"
+        when (selectedMode) {
+            TrendViewMode.LAST_7_DAYS, TrendViewMode.LAST_30_DAYS -> {
+                val daysCount = if (selectedMode == TrendViewMode.LAST_7_DAYS) 7L else 30L
+                val startEpoch = remember(selectedMode, today) {
+                    today.minusDays(daysCount - 1).toEpochDay()
                 }
-                Text(
-                    text = mainValueText,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                val avgPerDay = if (selectedMetric == TrendMetric.GRAMS) {
-                    "${(totalGrams / selectedPeriod.days).toInt()} g / jour"
-                } else {
-                    "${String.format(Locale.getDefault(), "%.2f", totalCo2 / selectedPeriod.days)} kg CO2e / jour"
+                val periodMeals = remember(meals, startEpoch) {
+                    meals.filter { it.dateEpochDay >= startEpoch }
                 }
-                Text(
-                    text = "Moyenne : $avgPerDay",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                SummaryAndDailyChart(
+                    title = "Total sur les ${selectedMode.label}",
+                    meals = periodMeals,
+                    daysCount = daysCount,
+                    selectedMetric = selectedMetric,
+                    startDate = today.minusDays(daysCount - 1),
+                    endDate = today
                 )
             }
-        }
 
-        // Graphique en barres natif Compose
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    "Évolution (${selectedMetric.unit})",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Agrégation jour par jour
-                val dailyValues = remember(periodMeals, selectedPeriod, selectedMetric, today) {
-                    (0 until selectedPeriod.days).map { offset ->
-                        val date = today.minusDays(selectedPeriod.days - 1 - offset)
-                        val epoch = date.toEpochDay()
-                        val dayMeals = periodMeals.filter { it.dateEpochDay == epoch }
-                        val value = if (selectedMetric == TrendMetric.GRAMS) {
-                            dayMeals.sumOf { it.grams }.toFloat()
-                        } else {
-                            dayMeals.sumOf { it.co2Kg }.toFloat()
-                        }
-                        val shortLabel = date.format(DateTimeFormatter.ofPattern("dd/MM", Locale.getDefault()))
-                        Pair(shortLabel, value)
+            TrendViewMode.FULL_YEAR -> {
+                val currentYear = today.year
+                val yearMeals = remember(meals, currentYear) {
+                    meals.filter {
+                        val d = LocalDate.ofEpochDay(it.dateEpochDay)
+                        d.year == currentYear
                     }
                 }
+                YearOverviewSection(
+                    year = currentYear,
+                    meals = yearMeals,
+                    selectedMetric = selectedMetric,
+                    selectedMonth = selectedYearMonth,
+                    onSelectMonth = { selectedYearMonth = it }
+                )
+            }
+        }
+    }
+}
 
-                DailyBarChart(
-                    data = dailyValues,
-                    primaryColor = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(160.dp)
+@Composable
+fun SummaryAndDailyChart(
+    title: String,
+    meals: List<MealEntry>,
+    daysCount: Long,
+    selectedMetric: TrendMetric,
+    startDate: LocalDate,
+    endDate: LocalDate
+) {
+    val totalGrams = meals.sumOf { it.grams }
+    val totalCo2 = meals.sumOf { it.co2Kg }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(title, style = MaterialTheme.typography.labelMedium)
+            Spacer(modifier = Modifier.height(4.dp))
+            val mainText = if (selectedMetric == TrendMetric.GRAMS) {
+                "${totalGrams.toInt()} g de viande"
+            } else {
+                "${String.format(Locale.getDefault(), "%.2f", totalCo2)} kg CO2e"
+            }
+            Text(mainText, style = MaterialTheme.typography.headlineMedium)
+            val avgText = if (selectedMetric == TrendMetric.GRAMS) {
+                "${(totalGrams / daysCount).toInt()} g / jour"
+            } else {
+                "${String.format(Locale.getDefault(), "%.2f", totalCo2 / daysCount)} kg CO2e / jour"
+            }
+            Text("Moyenne : $avgText", style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("Évolution quotidienne (${selectedMetric.unit})", style = MaterialTheme.typography.titleMedium)
+            Spacer(modifier = Modifier.height(12.dp))
+
+            val dailyValues = remember(meals, daysCount, selectedMetric, startDate) {
+                (0 until daysCount).map { offset ->
+                    val date = startDate.plusDays(offset)
+                    val epoch = date.toEpochDay()
+                    val dayMeals = meals.filter { it.dateEpochDay == epoch }
+                    val value = if (selectedMetric == TrendMetric.GRAMS) {
+                        dayMeals.sumOf { it.grams }.toFloat()
+                    } else {
+                        dayMeals.sumOf { it.co2Kg }.toFloat()
+                    }
+                    val label = date.format(DateTimeFormatter.ofPattern("dd/MM", Locale.getDefault()))
+                    Pair(label, value)
+                }
+            }
+
+            DailyBarChart(
+                data = dailyValues,
+                primaryColor = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(160.dp)
+            )
+        }
+    }
+
+    MealTypeDistributionCard(meals = meals)
+}
+
+@Composable
+fun YearOverviewSection(
+    year: Int,
+    meals: List<MealEntry>,
+    selectedMetric: TrendMetric,
+    selectedMonth: YearMonth,
+    onSelectMonth: (YearMonth) -> Unit
+) {
+    val totalGrams = meals.sumOf { it.grams }
+    val totalCo2 = meals.sumOf { it.co2Kg }
+
+    // Summary of whole year
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("Bilan de l'année $year", style = MaterialTheme.typography.labelMedium)
+            Spacer(modifier = Modifier.height(4.dp))
+            val mainText = if (selectedMetric == TrendMetric.GRAMS) {
+                "${totalGrams.toInt()} g de viande"
+            } else {
+                "${String.format(Locale.getDefault(), "%.2f", totalCo2)} kg CO2e"
+            }
+            Text(mainText, style = MaterialTheme.typography.headlineMedium)
+            val avgMonthText = if (selectedMetric == TrendMetric.GRAMS) {
+                "${(totalGrams / 12.0).toInt()} g / mois en moyenne"
+            } else {
+                "${String.format(Locale.getDefault(), "%.2f", totalCo2 / 12.0)} kg CO2e / mois en moyenne"
+            }
+            Text(avgMonthText, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+
+    // 12 Months bar chart with click support
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                "Moyennes mensuelles en $year (touchez un mois)",
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+
+            val monthlyData = (1..12).map { m ->
+                val ym = YearMonth.of(year, m)
+                val mMeals = meals.filter {
+                    val d = LocalDate.ofEpochDay(it.dateEpochDay)
+                    d.year == year && d.monthValue == m
+                }
+                val value = if (selectedMetric == TrendMetric.GRAMS) {
+                    mMeals.sumOf { it.grams }.toFloat()
+                } else {
+                    mMeals.sumOf { it.co2Kg }.toFloat()
+                }
+                Triple(ym, ym.month.getDisplayName(TextStyle.SHORT, Locale.FRENCH), value)
+            }
+
+            InteractiveBarChart(
+                items = monthlyData.map { it.second to it.third },
+                selectedIndex = selectedMonth.monthValue - 1,
+                onBarClick = { index -> onSelectMonth(YearMonth.of(year, index + 1)) },
+                primaryColor = MaterialTheme.colorScheme.primary,
+                selectedColor = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(160.dp)
+            )
+        }
+    }
+
+    // Detail of selected month
+    val monthName = selectedMonth.month.getDisplayName(TextStyle.FULL, Locale.FRENCH).replaceFirstChar { it.uppercase() }
+    val monthMeals = remember(meals, selectedMonth) {
+        meals.filter {
+            val d = LocalDate.ofEpochDay(it.dateEpochDay)
+            d.year == selectedMonth.year && d.monthValue == selectedMonth.monthValue
+        }
+    }
+
+    SummaryAndDailyChart(
+        title = "Détail de $monthName ${selectedMonth.year}",
+        meals = monthMeals,
+        daysCount = selectedMonth.lengthOfMonth().toLong(),
+        selectedMetric = selectedMetric,
+        startDate = selectedMonth.atDay(1),
+        endDate = selectedMonth.atEndOfMonth()
+    )
+}
+
+@Composable
+fun InteractiveBarChart(
+    items: List<Pair<String, Float>>,
+    selectedIndex: Int,
+    onBarClick: (Int) -> Unit,
+    primaryColor: Color,
+    selectedColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val maxValue = (items.maxOfOrNull { it.second } ?: 0f).coerceAtLeast(1f)
+
+    Column(modifier = modifier) {
+        Canvas(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .pointerInput(items) {
+                    detectTapGestures { offset ->
+                        val count = items.size
+                        if (count > 0) {
+                            val slotWidth = size.width / count
+                            val clickedIndex = (offset.x / slotWidth).toInt().coerceIn(0, count - 1)
+                            onBarClick(clickedIndex)
+                        }
+                    }
+                }
+        ) {
+            val count = items.size
+            val spaceBetween = 4.dp.toPx()
+            val totalSpacing = spaceBetween * (count - 1)
+            val barWidth = (size.width - totalSpacing) / count
+
+            items.forEachIndexed { index, (_, value) ->
+                val barHeight = (value / maxValue) * size.height
+                val left = index * (barWidth + spaceBetween)
+                val top = size.height - barHeight
+                val color = if (index == selectedIndex) selectedColor else primaryColor
+
+                drawRect(
+                    color = color,
+                    topLeft = Offset(left, top),
+                    size = Size(barWidth, barHeight)
                 )
             }
         }
 
-        // Répartition des repas
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            modifier = Modifier.fillMaxWidth()
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // Month short labels (also clickable)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Répartition des repas", style = MaterialTheme.typography.titleMedium)
-                Text("🥩 Viande rouge : $redMeatMealsCount repas")
-                Text("🍗 Viande blanche : $whiteMeatMealsCount repas")
-                Text("🥗 Sans viande : $vegMealsCount repas")
+            items.forEachIndexed { index, (label, _) ->
+                Text(
+                    text = label.take(1).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (index == selectedIndex) selectedColor else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                        .pointerInput(Unit) {
+                            detectTapGestures { onBarClick(index) }
+                        }
+                )
             }
+        }
+    }
+}
+
+@Composable
+fun MealTypeDistributionCard(meals: List<MealEntry>) {
+    val redCount = meals.count { it.meatType == MeatType.RED }
+    val whiteCount = meals.count { it.meatType == MeatType.WHITE }
+    val noneCount = meals.count { it.meatType == MeatType.NONE }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Répartition des repas", style = MaterialTheme.typography.titleMedium)
+            Text("🥩 Viande rouge : $redCount repas")
+            Text("🍗 Viande blanche : $whiteCount repas")
+            Text("🥗 Sans viande : $noneCount repas")
         }
     }
 }
@@ -173,7 +366,7 @@ fun DailyBarChart(
     Column(modifier = modifier) {
         Canvas(modifier = Modifier.weight(1f).fillMaxWidth()) {
             val barCount = data.size
-            val spaceBetween = 4.dp.toPx()
+            val spaceBetween = (if (barCount > 15) 1.5.dp else 4.dp).toPx()
             val totalSpacing = spaceBetween * (barCount - 1)
             val barWidth = (size.width - totalSpacing) / barCount
 
@@ -192,7 +385,6 @@ fun DailyBarChart(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // Étiquettes simplifiées : premier et dernier jour
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween

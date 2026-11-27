@@ -34,7 +34,7 @@ Transitioning towards more sustainable or balanced eating habits starts with awa
 | **Step 2: Quick Entry Screen** | Compose screen with date/period picker (Today, Yesterday, DatePicker + Lunch/Dinner), meat chips, real-time CO2e preview, and saving. | ✅ Done |
 | **Step 3: History & Edition** | Feed of past logged meals with full edition (change date, lunch/dinner period, portion, meat type) and deletion. | ✅ Done |
 | **Step 4: Meal Reminders** | Configurable local notifications at regular meal times (12:00 lunch and 20:00 dinner) via WorkManager and permission handling. | ✅ Done |
-| **Step 5: Trends & Analytics** | Visual charts and statistics (daily/weekly/monthly aggregated intake in grams vs kg CO2e). | ✅ Done |
+| **Step 5: Trends & Analytics** | Visual charts and statistics (7-day, 30-day, and full-year overview with monthly averages and clickable month drill-down into daily view in grams vs kg CO2e). | ✅ Done |
 
 ---
 
