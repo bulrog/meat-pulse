@@ -26,6 +26,20 @@ class MainViewModel(private val dao: MealDao) : ViewModel() {
         }
     }
 
+    fun updateMeal(meal: MealEntry, onUpdated: () -> Unit = {}) {
+        viewModelScope.launch {
+            dao.updateMeal(meal)
+            onUpdated()
+        }
+    }
+
+    fun deleteMeal(meal: MealEntry, onDeleted: () -> Unit = {}) {
+        viewModelScope.launch {
+            dao.deleteMeal(meal)
+            onDeleted()
+        }
+    }
+
     companion object {
         @Volatile
         private var INSTANCE: AppDatabase? = null

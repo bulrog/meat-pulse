@@ -4,12 +4,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickEntryScreen(
     viewModel: MainViewModel,
@@ -27,27 +25,13 @@ fun QuickEntryScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Meat Pulse - Nouveau repas") },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        modifier = modifier
-    ) { padding ->
+    Box(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Section 1: Type de viande
             Text("1. Type de viande", style = MaterialTheme.typography.titleMedium)
             SingleChoiceSegmentedControl(
                 options = MeatType.values().map { it to it.label.substringBefore(" ") },
@@ -55,7 +39,6 @@ fun QuickEntryScreen(
                 onSelected = { selectedMeat = it }
             )
 
-            // Section 2: Portion (masquée si "Aucune")
             if (selectedMeat != MeatType.NONE) {
                 Text("2. Portion", style = MaterialTheme.typography.titleMedium)
                 SingleChoiceSegmentedControl(
@@ -65,7 +48,6 @@ fun QuickEntryScreen(
                 )
             }
 
-            // Estimation instantanée
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -84,7 +66,6 @@ fun QuickEntryScreen(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            // Bouton de validation
             Button(
                 onClick = {
                     viewModel.saveMeal(selectedMeat, selectedPortion) {
@@ -98,6 +79,7 @@ fun QuickEntryScreen(
                 Text("Enregistrer ce repas")
             }
         }
+        SnackbarHost(hostState = snackbarHostState, modifier = Modifier.padding(16.dp))
     }
 }
 
