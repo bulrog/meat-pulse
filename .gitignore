@@ -1,0 +1,32 @@
+﻿# Fichiers générés par Gradle et la compilation
+.gradle/
+build/
+*/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Configuration locale (chemins SDK/NDK propres à votre machine)
+local.properties
+
+# Fichiers IDE Android Studio / IntelliJ
+*.iml
+.idea/
+!.idea/codeStyles/
+!.idea/dictionaries/
+!.idea/inspectionProfiles/
+!.idea/runConfigurations/
+
+# Fichiers de signature et clés (sécurité)
+*.jks
+*.keystore
+
+# Fichiers système (Windows / macOS / Linux)
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Journaux et crash reports
+*.log
+hs_err_pid*
+replay_pid*

@@ -1,0 +1,42 @@
+package com.example.meat_pulse
+
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverter
+import androidx.room.TypeConverters
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface MealDao {
+    @Query("SELECT * FROM meals ORDER BY timestamp DESC")
+    fun getAllMeals(): Flow<List<MealEntry>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMeal(meal: MealEntry)
+
+    @Update
+    suspend fun updateMeal(meal: MealEntry)
+
+    @Delete
+    suspend fun deleteMeal(meal: MealEntry)
+}
+
+@Database(entities = [MealEntry::class], version = 1, exportSchema = false)
+@TypeConverters(Converters::class)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun mealDao(): MealDao
+}
+
+class Converters {
+    @TypeConverter fun fromMeatType(value: MeatType): String = value.name
+    @TypeConverter fun toMeatType(value: String): MeatType = MeatType.valueOf(value)
+
+    @TypeConverter fun fromPortion(value: Portion): String = value.name
+    @TypeConverter fun toPortion(value: String): Portion = Portion.valueOf(value)
+}
