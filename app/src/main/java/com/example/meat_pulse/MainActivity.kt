@@ -35,6 +35,7 @@ fun MainAppScaffold(viewModel: MainViewModel) {
     val title = when (selectedTab) {
         0 -> "Meat Pulse - Saisie"
         1 -> "Meat Pulse - Historique"
+        2 -> "Meat Pulse - Tendances"
         else -> "Meat Pulse - Rappels"
     }
 
@@ -65,6 +66,12 @@ fun MainAppScaffold(viewModel: MainViewModel) {
                 NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
+                    label = { Text("Tendances") },
+                    icon = { Text("📊") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 3,
+                    onClick = { selectedTab = 3 },
                     label = { Text("Rappels") },
                     icon = { Text("⏰") }
                 )
@@ -81,7 +88,11 @@ fun MainAppScaffold(viewModel: MainViewModel) {
                 viewModel = viewModel,
                 modifier = Modifier.padding(padding)
             )
-            2 -> SettingsScreen(
+            2 -> AnalyticsScreen(
+                viewModel = viewModel,
+                modifier = Modifier.padding(padding)
+            )
+            3 -> SettingsScreen(
                 modifier = Modifier.padding(padding)
             )
         }
