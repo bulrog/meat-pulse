@@ -18,13 +18,13 @@ interface MealDao {
     fun getAllMeals(): Flow<List<MealEntry>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertMeal(meal: MealEntry)
+    suspend fun insertMeal(meal: MealEntry): Long
 
     @Update
-    suspend fun updateMeal(meal: MealEntry)
+    suspend fun updateMeal(meal: MealEntry): Int
 
     @Delete
-    suspend fun deleteMeal(meal: MealEntry)
+    suspend fun deleteMeal(meal: MealEntry): Int
 }
 
 @Database(entities = [MealEntry::class], version = 1, exportSchema = false)
@@ -40,3 +40,4 @@ class Converters {
     @TypeConverter fun fromPortion(value: Portion): String = value.name
     @TypeConverter fun toPortion(value: String): Portion = Portion.valueOf(value)
 }
+
