@@ -4,6 +4,17 @@
 
 ---
 
+## 📱 Screenshots
+
+<div align="center">
+  <img src="Screenshot_20261127-234114.png" width="22%" alt="Quick Entry Screen" />
+  <img src="Screenshot_20261127-234122.png" width="22%" alt="History Screen" />
+  <img src="Screenshot_20261127-234144.png" width="22%" alt="Trends & Analytics" />
+  <img src="Screenshot_20261127-234221.png" width="22%" alt="Settings & Reminders" />
+</div>
+
+---
+
 ## 🎯 Purpose
 
 Transitioning towards more sustainable or balanced eating habits starts with awareness. Most tracking apps are overly detailed and tedious to use every day. **Meat Pulse** focuses on speed and simplicity:
