@@ -57,9 +57,9 @@ Transitioning towards more sustainable or balanced eating habits starts with awa
 | :--- | :--- | :--- | :---: |
 | **Étape 2.1** | **Correction de l'ordre antichronologique** | Inverser l'ordre des repas pour une même journée dans l'historique : afficher le repas du soir au-dessus du repas du midi (ordre strictement antichronologique). | ✅ Done |
 | **Étape 2.2** | **Détection des repas manquants (Cartes rouges)** | Dans l'historique, identifier les repas non renseignés (midi ou soir) pour chaque jour passé et afficher une carte d'alerte rouge avec action rapide pour saisir le repas manquant. | ✅ Done |
-| **Étape 2.3** | **Menu Réglages complet (Icône engrenage)** | Remplacer l'icône et l'intitulé "Rappels" (⏰) de la barre inférieure par un menu "Réglages" (⚙️). Y intégrer la gestion des alarmes existante et préparer les sections de configuration. | ⏳ À faire |
-| **Étape 2.4** | **Personnalisation des portions & facteurs CO2e** | Permettre à l'utilisateur de configurer les poids (g) pour petite/moyenne/grande portion et les ratios d'émissions (kg CO2e/kg) pour viande blanche et rouge, avec persistance dans les préférences. | ⏳ À faire |
-| **Étape 2.5** | **Infobulles explicatives & liens sources** | Ajouter une icône d'aide (?) à côté de chaque réglage ouvrant une boîte de dialogue explicative détaillant l'origine du calcul avec un lien cliquable vers la source web officielle. | ⏳ À faire |
+| **Étape 2.3** | **Menu Réglages complet (Icône engrenage)** | Remplacer l'icône et l'intitulé "Rappels" (⏰) de la barre inférieure par un menu "Réglages" (⚙️). Y intégrer la gestion des alarmes existante et préparer les sections de configuration. | ✅ Done |
+| **Étape 2.4** | **Personnalisation des portions & facteurs CO2e** | Permettre à l'utilisateur de configurer les poids (g) pour petite/moyenne/grande portion et les ratios d'émissions (kg CO2e/kg) pour viande blanche et rouge, avec persistance dans les préférences. | ✅ Done |
+| **Étape 2.5** | **Infobulles explicatives & liens sources** | Ajouter une icône d'aide (?) à côté de chaque réglage ouvrant une boîte de dialogue explicative détaillant l'origine du calcul avec un lien cliquable vers la source web officielle. | ✅ Done |
 | **Étape 2.6** | **Option d'imputation par la moyenne mensuelle** | Ajouter une option dans les réglages permettant, pour les repas oubliés/non saisis, d'appliquer automatiquement la moyenne observée sur les 30 derniers jours pour les calculs de tendances, modifiable ultérieurement. | ⏳ À faire |
 
 ---

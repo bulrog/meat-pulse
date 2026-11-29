@@ -20,13 +20,14 @@ fun QuickEntryScreen(
     modifier: Modifier = Modifier
 ) {
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
-    // Par défaut : Midi avant 15h, Soir après
     var selectedPeriod by remember {
         mutableStateOf(if (LocalTime.now().hour < 15) MealPeriod.LUNCH else MealPeriod.DINNER)
     }
     var selectedMeat by remember { mutableStateOf(MeatType.WHITE) }
     var selectedPortion by remember { mutableStateOf(Portion.MEDIUM) }
     var showDatePicker by remember { mutableStateOf(false) }
+
+    val userPrefs by viewModel.userPreferences.collectAsState()
 
     var snackbarMessage by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -101,24 +102,29 @@ fun QuickEntryScreen(
                 onSelected = { selectedMeat = it }
             )
 
-            // Choix Portion (si viande sélectionnée)
+            // Choix Portion avec les grammes personnalisés
             if (selectedMeat != MeatType.NONE) {
                 Text("3. Portion", style = MaterialTheme.typography.titleMedium)
+                val portionOptions = Portion.values().map { portion ->
+                    val grams = viewModel.getPortionGrams(selectedMeat, portion).toInt()
+                    portion to "${portion.label.substringBefore(" ")} (${grams}g)"
+                }
                 SingleChoiceSegmentedControl(
-                    options = Portion.values().map { it to "${it.label.substringBefore(" ")} (${it.grams.toInt()}g)" },
+                    options = portionOptions,
                     selected = selectedPortion,
                     onSelected = { selectedPortion = it }
                 )
             }
 
-            // Estimation instantanée
+            // Estimation instantanée calculée avec les réglages utilisateur
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    val grams = if (selectedMeat == MeatType.NONE) 0.0 else selectedPortion.grams
-                    val co2 = (grams / 1000.0) * selectedMeat.co2PerKg
+                    val grams = viewModel.getPortionGrams(selectedMeat, selectedPortion)
+                    val factor = PreferencesManager.getCo2PerKg(selectedMeat, userPrefs)
+                    val co2 = (grams / 1000.0) * factor
                     Text("Impact estimé :", style = MaterialTheme.typography.labelMedium)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -155,8 +161,7 @@ fun <T> SingleChoiceSegmentedControl(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier
-            .selectableGroup(),
+        modifier = modifier.selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         options.forEach { (option, label) ->

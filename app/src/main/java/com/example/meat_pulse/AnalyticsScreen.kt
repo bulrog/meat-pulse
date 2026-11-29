@@ -37,6 +37,8 @@ fun AnalyticsScreen(
     modifier: Modifier = Modifier
 ) {
     val meals by viewModel.allMeals.collectAsState()
+    val userPrefs by viewModel.userPreferences.collectAsState()
+
     var selectedMetric by remember { mutableStateOf(TrendMetric.GRAMS) }
     var selectedMode by remember { mutableStateOf(TrendViewMode.LAST_7_DAYS) }
 
@@ -50,7 +52,6 @@ fun AnalyticsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Mode selector
         Text("Période d'analyse", style = MaterialTheme.typography.titleSmall)
         SingleChoiceSegmentedControl(
             options = TrendViewMode.values().map { it to it.label },
@@ -58,7 +59,6 @@ fun AnalyticsScreen(
             onSelected = { selectedMode = it }
         )
 
-        // Metric selector
         Text("Métrique affichée", style = MaterialTheme.typography.titleSmall)
         SingleChoiceSegmentedControl(
             options = TrendMetric.values().map { it to it.label },
@@ -78,6 +78,7 @@ fun AnalyticsScreen(
                 SummaryAndDailyChart(
                     title = "Total sur les ${selectedMode.label}",
                     meals = periodMeals,
+                    viewModel = viewModel,
                     daysCount = daysCount,
                     selectedMetric = selectedMetric,
                     startDate = today.minusDays(daysCount - 1),
@@ -96,6 +97,7 @@ fun AnalyticsScreen(
                 YearOverviewSection(
                     year = currentYear,
                     meals = yearMeals,
+                    viewModel = viewModel,
                     selectedMetric = selectedMetric,
                     selectedMonth = selectedYearMonth,
                     onSelectMonth = { selectedYearMonth = it }
@@ -109,13 +111,14 @@ fun AnalyticsScreen(
 fun SummaryAndDailyChart(
     title: String,
     meals: List<MealEntry>,
+    viewModel: MainViewModel,
     daysCount: Long,
     selectedMetric: TrendMetric,
     startDate: LocalDate,
     endDate: LocalDate
 ) {
-    val totalGrams = meals.sumOf { it.grams }
-    val totalCo2 = meals.sumOf { it.co2Kg }
+    val totalGrams = meals.sumOf { viewModel.getMealGrams(it) }
+    val totalCo2 = meals.sumOf { viewModel.getMealCo2(it) }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
@@ -147,15 +150,15 @@ fun SummaryAndDailyChart(
             Text("Évolution quotidienne (${selectedMetric.unit})", style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(12.dp))
 
-            val dailyValues = remember(meals, daysCount, selectedMetric, startDate) {
+            val dailyValues = remember(meals, daysCount, selectedMetric, startDate, viewModel) {
                 (0 until daysCount).map { offset ->
                     val date = startDate.plusDays(offset)
                     val epoch = date.toEpochDay()
                     val dayMeals = meals.filter { it.dateEpochDay == epoch }
                     val value = if (selectedMetric == TrendMetric.GRAMS) {
-                        dayMeals.sumOf { it.grams }.toFloat()
+                        dayMeals.sumOf { viewModel.getMealGrams(it) }.toFloat()
                     } else {
-                        dayMeals.sumOf { it.co2Kg }.toFloat()
+                        dayMeals.sumOf { viewModel.getMealCo2(it) }.toFloat()
                     }
                     val label = date.format(DateTimeFormatter.ofPattern("dd/MM", Locale.getDefault()))
                     Pair(label, value)
@@ -179,14 +182,14 @@ fun SummaryAndDailyChart(
 fun YearOverviewSection(
     year: Int,
     meals: List<MealEntry>,
+    viewModel: MainViewModel,
     selectedMetric: TrendMetric,
     selectedMonth: YearMonth,
     onSelectMonth: (YearMonth) -> Unit
 ) {
-    val totalGrams = meals.sumOf { it.grams }
-    val totalCo2 = meals.sumOf { it.co2Kg }
+    val totalGrams = meals.sumOf { viewModel.getMealGrams(it) }
+    val totalCo2 = meals.sumOf { viewModel.getMealCo2(it) }
 
-    // Summary of whole year
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
         modifier = Modifier.fillMaxWidth()
@@ -209,7 +212,6 @@ fun YearOverviewSection(
         }
     }
 
-    // 12 Months bar chart with click support
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         modifier = Modifier.fillMaxWidth()
@@ -228,9 +230,9 @@ fun YearOverviewSection(
                     d.year == year && d.monthValue == m
                 }
                 val value = if (selectedMetric == TrendMetric.GRAMS) {
-                    mMeals.sumOf { it.grams }.toFloat()
+                    mMeals.sumOf { viewModel.getMealGrams(it) }.toFloat()
                 } else {
-                    mMeals.sumOf { it.co2Kg }.toFloat()
+                    mMeals.sumOf { viewModel.getMealCo2(it) }.toFloat()
                 }
                 Triple(ym, ym.month.getDisplayName(TextStyle.SHORT, Locale.FRENCH), value)
             }
@@ -248,7 +250,6 @@ fun YearOverviewSection(
         }
     }
 
-    // Detail of selected month
     val monthName = selectedMonth.month.getDisplayName(TextStyle.FULL, Locale.FRENCH).replaceFirstChar { it.uppercase() }
     val monthMeals = remember(meals, selectedMonth) {
         meals.filter {
@@ -260,6 +261,7 @@ fun YearOverviewSection(
     SummaryAndDailyChart(
         title = "Détail de $monthName ${selectedMonth.year}",
         meals = monthMeals,
+        viewModel = viewModel,
         daysCount = selectedMonth.lengthOfMonth().toLong(),
         selectedMetric = selectedMetric,
         startDate = selectedMonth.atDay(1),
@@ -315,7 +317,6 @@ fun InteractiveBarChart(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // Month short labels (also clickable)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween

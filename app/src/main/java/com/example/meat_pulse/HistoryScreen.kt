@@ -28,22 +28,19 @@ fun HistoryScreen(
     modifier: Modifier = Modifier
 ) {
     val meals by viewModel.allMeals.collectAsState()
+    val userPrefs by viewModel.userPreferences.collectAsState()
     var mealToEdit by remember { mutableStateOf<MealEntry?>(null) }
     var missingToCreate by remember { mutableStateOf<Pair<LocalDate, MealPeriod>?>(null) }
     val dateFormatter = remember { DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH) }
 
-    // Construction de la liste incluant les repas enregistrés et les repas manquants
     val historyItems = remember(meals) {
         val today = LocalDate.now()
         val currentHour = LocalTime.now().hour
 
-        // Si aucun repas, on vérifie au moins les 7 derniers jours
         val minEpochDay = meals.minOfOrNull { it.dateEpochDay } ?: today.minusDays(6).toEpochDay()
         val oldestDate = LocalDate.ofEpochDay(minEpochDay)
 
-        // Ensemble des repas existants : Set de Pair(epochDay, MealPeriod)
         val existingMealsMap = meals.groupBy { it.dateEpochDay to it.mealPeriod }
-
         val items = mutableListOf<HistoryListItem>()
 
         var cursor = today
@@ -51,21 +48,17 @@ fun HistoryScreen(
             val epoch = cursor.toEpochDay()
             val isToday = cursor.isEqual(today)
 
-            // 1. Dîner (soir)
             val dinnerLogged = existingMealsMap[epoch to MealPeriod.DINNER]
             if (!dinnerLogged.isNullOrEmpty()) {
                 dinnerLogged.forEach { items.add(HistoryListItem.Logged(it)) }
             } else if (!isToday || currentHour >= 20) {
-                // Manquant si c'est un jour passé, ou aujourd'hui après 20h
                 items.add(HistoryListItem.Missing(epoch, MealPeriod.DINNER))
             }
 
-            // 2. Déjeuner (midi)
             val lunchLogged = existingMealsMap[epoch to MealPeriod.LUNCH]
             if (!lunchLogged.isNullOrEmpty()) {
                 lunchLogged.forEach { items.add(HistoryListItem.Logged(it)) }
             } else if (!isToday || currentHour >= 13) {
-                // Manquant si c'est un jour passé, ou aujourd'hui après 13h
                 items.add(HistoryListItem.Missing(epoch, MealPeriod.LUNCH))
             }
 
@@ -96,8 +89,12 @@ fun HistoryScreen(
                 when (item) {
                     is HistoryListItem.Logged -> {
                         val date = LocalDate.ofEpochDay(item.meal.dateEpochDay)
+                        val grams = viewModel.getMealGrams(item.meal)
+                        val co2 = viewModel.getMealCo2(item.meal)
                         MealCard(
                             meal = item.meal,
+                            grams = grams,
+                            co2 = co2,
                             dateLabel = "${date.format(dateFormatter).replaceFirstChar { it.uppercase() }} • ${item.meal.mealPeriod.label}",
                             onClick = { mealToEdit = item.meal }
                         )
@@ -114,10 +111,10 @@ fun HistoryScreen(
         }
     }
 
-    // Modal pour éditer / supprimer un repas existant
     mealToEdit?.let { meal ->
         EditMealDialog(
             meal = meal,
+            viewModel = viewModel,
             onDismiss = { mealToEdit = null },
             onSave = { updated ->
                 viewModel.updateMeal(updated)
@@ -130,11 +127,11 @@ fun HistoryScreen(
         )
     }
 
-    // Modal pour saisir directement un repas manquant
     missingToCreate?.let { (date, period) ->
         CreateMissingMealDialog(
             date = date,
             period = period,
+            viewModel = viewModel,
             onDismiss = { missingToCreate = null },
             onSave = { meatType, portion ->
                 viewModel.saveMeal(date, period, meatType, portion)
@@ -145,7 +142,7 @@ fun HistoryScreen(
 }
 
 @Composable
-fun MealCard(meal: MealEntry, dateLabel: String, onClick: () -> Unit) {
+fun MealCard(meal: MealEntry, grams: Double, co2: Double, dateLabel: String, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -168,9 +165,9 @@ fun MealCard(meal: MealEntry, dateLabel: String, onClick: () -> Unit) {
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("${meal.grams.toInt()} g", style = MaterialTheme.typography.bodyLarge)
+                Text("${grams.toInt()} g", style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    "${String.format(Locale.getDefault(), "%.2f", meal.co2Kg)} kg CO2e",
+                    "${String.format(Locale.getDefault(), "%.2f", co2)} kg CO2e",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -223,6 +220,7 @@ fun MissingMealCard(dateLabel: String, onClick: () -> Unit) {
 fun CreateMissingMealDialog(
     date: LocalDate,
     period: MealPeriod,
+    viewModel: MainViewModel,
     onDismiss: () -> Unit,
     onSave: (MeatType, Portion) -> Unit
 ) {
@@ -232,9 +230,7 @@ fun CreateMissingMealDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text("Saisir le repas manquant")
-        },
+        title = { Text("Saisir le repas manquant") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
@@ -252,8 +248,12 @@ fun CreateMissingMealDialog(
 
                 if (meatType != MeatType.NONE) {
                     Text("Portion", style = MaterialTheme.typography.labelMedium)
+                    val portionOptions = Portion.values().map { p ->
+                        val g = viewModel.getPortionGrams(meatType, p).toInt()
+                        p to "${p.label.substringBefore(" ")} (${g}g)"
+                    }
                     SingleChoiceSegmentedControl(
-                        options = Portion.values().map { it to it.label.substringBefore(" ") },
+                        options = portionOptions,
                         selected = portion,
                         onSelected = { portion = it }
                     )
@@ -277,6 +277,7 @@ fun CreateMissingMealDialog(
 @Composable
 fun EditMealDialog(
     meal: MealEntry,
+    viewModel: MainViewModel,
     onDismiss: () -> Unit,
     onSave: (MealEntry) -> Unit,
     onDelete: () -> Unit
@@ -339,8 +340,12 @@ fun EditMealDialog(
 
                 if (meatType != MeatType.NONE) {
                     Text("Portion", style = MaterialTheme.typography.labelMedium)
+                    val portionOptions = Portion.values().map { p ->
+                        val g = viewModel.getPortionGrams(meatType, p).toInt()
+                        p to "${p.label.substringBefore(" ")} (${g}g)"
+                    }
                     SingleChoiceSegmentedControl(
-                        options = Portion.values().map { it to it.label.substringBefore(" ") },
+                        options = portionOptions,
                         selected = portion,
                         onSelected = { portion = it }
                     )

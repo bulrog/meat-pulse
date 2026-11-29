@@ -17,7 +17,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val db = MainViewModel.getDatabase(applicationContext)
-        val viewModel = MainViewModel(db.mealDao())
+        val viewModel = MainViewModel(db.mealDao(), applicationContext)
 
         setContent {
             MeatpulseTheme {
@@ -36,7 +36,7 @@ fun MainAppScaffold(viewModel: MainViewModel) {
         0 -> "Meat Pulse - Saisie"
         1 -> "Meat Pulse - Historique"
         2 -> "Meat Pulse - Tendances"
-        else -> "Meat Pulse - Rappels"
+        else -> "Meat Pulse - Réglages"
     }
 
     Scaffold(
@@ -72,8 +72,8 @@ fun MainAppScaffold(viewModel: MainViewModel) {
                 NavigationBarItem(
                     selected = selectedTab == 3,
                     onClick = { selectedTab = 3 },
-                    label = { Text("Rappels") },
-                    icon = { Text("⏰") }
+                    label = { Text("Réglages") },
+                    icon = { Text("⚙️") }
                 )
             }
         },
@@ -93,6 +93,7 @@ fun MainAppScaffold(viewModel: MainViewModel) {
                 modifier = Modifier.padding(padding)
             )
             3 -> SettingsScreen(
+                viewModel = viewModel,
                 modifier = Modifier.padding(padding)
             )
         }
