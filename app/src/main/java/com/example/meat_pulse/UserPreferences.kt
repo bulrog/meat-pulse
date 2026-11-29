@@ -14,7 +14,10 @@ data class UserPreferences(
     val redSmallGrams: Float = 70f,
     val redMediumGrams: Float = 125f,
     val redLargeGrams: Float = 200f,
-    val redCo2PerKg: Float = 27.0f
+    val redCo2PerKg: Float = 27.0f,
+
+    // Imputation automatique des repas manquants
+    val imputeMissingMeals: Boolean = false
 )
 
 object PreferencesManager {
@@ -31,6 +34,8 @@ object PreferencesManager {
     private const val KEY_RED_LARGE = "red_large_grams"
     private const val KEY_RED_CO2 = "red_co2_per_kg"
 
+    private const val KEY_IMPUTE_MISSING = "impute_missing_meals"
+
     private fun getPrefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -45,7 +50,9 @@ object PreferencesManager {
             redSmallGrams = p.getFloat(KEY_RED_SMALL, 70f),
             redMediumGrams = p.getFloat(KEY_RED_MEDIUM, 125f),
             redLargeGrams = p.getFloat(KEY_RED_LARGE, 200f),
-            redCo2PerKg = p.getFloat(KEY_RED_CO2, 27.0f)
+            redCo2PerKg = p.getFloat(KEY_RED_CO2, 27.0f),
+
+            imputeMissingMeals = p.getBoolean(KEY_IMPUTE_MISSING, false)
         )
     }
 
@@ -60,6 +67,8 @@ object PreferencesManager {
             putFloat(KEY_RED_MEDIUM, prefs.redMediumGrams)
             putFloat(KEY_RED_LARGE, prefs.redLargeGrams)
             putFloat(KEY_RED_CO2, prefs.redCo2PerKg)
+
+            putBoolean(KEY_IMPUTE_MISSING, prefs.imputeMissingMeals)
             apply()
         }
     }

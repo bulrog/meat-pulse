@@ -52,6 +52,7 @@ fun AnalyticsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Mode selector
         Text("Période d'analyse", style = MaterialTheme.typography.titleSmall)
         SingleChoiceSegmentedControl(
             options = TrendViewMode.values().map { it to it.label },
@@ -59,12 +60,27 @@ fun AnalyticsScreen(
             onSelected = { selectedMode = it }
         )
 
+        // Metric selector
         Text("Métrique affichée", style = MaterialTheme.typography.titleSmall)
         SingleChoiceSegmentedControl(
             options = TrendMetric.values().map { it to it.label },
             selected = selectedMetric,
             onSelected = { selectedMetric = it }
         )
+
+        if (userPrefs.imputeMissingMeals) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "ℹ️ Imputation active : les repas manquants sont automatiquement complétés avec votre moyenne des 30 derniers jours.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+        }
 
         when (selectedMode) {
             TrendViewMode.LAST_7_DAYS, TrendViewMode.LAST_30_DAYS -> {
@@ -77,8 +93,10 @@ fun AnalyticsScreen(
                 }
                 SummaryAndDailyChart(
                     title = "Total sur les ${selectedMode.label}",
-                    meals = periodMeals,
+                    allMeals = meals,
+                    periodMeals = periodMeals,
                     viewModel = viewModel,
+                    imputeMissing = userPrefs.imputeMissingMeals,
                     daysCount = daysCount,
                     selectedMetric = selectedMetric,
                     startDate = today.minusDays(daysCount - 1),
@@ -96,8 +114,10 @@ fun AnalyticsScreen(
                 }
                 YearOverviewSection(
                     year = currentYear,
-                    meals = yearMeals,
+                    allMeals = meals,
+                    yearMeals = yearMeals,
                     viewModel = viewModel,
+                    imputeMissing = userPrefs.imputeMissingMeals,
                     selectedMetric = selectedMetric,
                     selectedMonth = selectedYearMonth,
                     onSelectMonth = { selectedYearMonth = it }
@@ -110,15 +130,50 @@ fun AnalyticsScreen(
 @Composable
 fun SummaryAndDailyChart(
     title: String,
-    meals: List<MealEntry>,
+    allMeals: List<MealEntry>,
+    periodMeals: List<MealEntry>,
     viewModel: MainViewModel,
+    imputeMissing: Boolean,
     daysCount: Long,
     selectedMetric: TrendMetric,
     startDate: LocalDate,
     endDate: LocalDate
 ) {
-    val totalGrams = meals.sumOf { viewModel.getMealGrams(it) }
-    val totalCo2 = meals.sumOf { viewModel.getMealCo2(it) }
+    val (avgMealGrams, avgMealCo2) = remember(allMeals) {
+        viewModel.get30DaysMealAverages(allMeals)
+    }
+
+    // Calcul journalier avec ou sans imputation
+    val dailyValues = remember(periodMeals, daysCount, selectedMetric, startDate, viewModel, imputeMissing, avgMealGrams, avgMealCo2) {
+        (0 until daysCount).map { offset ->
+            val date = startDate.plusDays(offset)
+            val epoch = date.toEpochDay()
+            val dayMeals = periodMeals.filter { it.dateEpochDay == epoch }
+
+            var dayGrams = dayMeals.sumOf { viewModel.getMealGrams(it) }
+            var dayCo2 = dayMeals.sumOf { viewModel.getMealCo2(it) }
+
+            if (imputeMissing) {
+                // S'il manque midi ou soir, on ajoute la moyenne du repas
+                val hasLunch = dayMeals.any { it.mealPeriod == MealPeriod.LUNCH }
+                val hasDinner = dayMeals.any { it.mealPeriod == MealPeriod.DINNER }
+                if (!hasLunch) {
+                    dayGrams += avgMealGrams
+                    dayCo2 += avgMealCo2
+                }
+                if (!hasDinner) {
+                    dayGrams += avgMealGrams
+                    dayCo2 += avgMealCo2
+                }
+            }
+
+            val value = if (selectedMetric == TrendMetric.GRAMS) dayGrams.toFloat() else dayCo2.toFloat()
+            val label = date.format(DateTimeFormatter.ofPattern("dd/MM", Locale.getDefault()))
+            Pair(label, value)
+        }
+    }
+
+    val totalValue = dailyValues.sumOf { it.second.toDouble() }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
@@ -128,15 +183,15 @@ fun SummaryAndDailyChart(
             Text(title, style = MaterialTheme.typography.labelMedium)
             Spacer(modifier = Modifier.height(4.dp))
             val mainText = if (selectedMetric == TrendMetric.GRAMS) {
-                "${totalGrams.toInt()} g de viande"
+                "${totalValue.toInt()} g de viande"
             } else {
-                "${String.format(Locale.getDefault(), "%.2f", totalCo2)} kg CO2e"
+                "${String.format(Locale.getDefault(), "%.2f", totalValue)} kg CO2e"
             }
             Text(mainText, style = MaterialTheme.typography.headlineMedium)
             val avgText = if (selectedMetric == TrendMetric.GRAMS) {
-                "${(totalGrams / daysCount).toInt()} g / jour"
+                "${(totalValue / daysCount).toInt()} g / jour"
             } else {
-                "${String.format(Locale.getDefault(), "%.2f", totalCo2 / daysCount)} kg CO2e / jour"
+                "${String.format(Locale.getDefault(), "%.2f", totalValue / daysCount)} kg CO2e / jour"
             }
             Text("Moyenne : $avgText", style = MaterialTheme.typography.bodyMedium)
         }
@@ -150,21 +205,6 @@ fun SummaryAndDailyChart(
             Text("Évolution quotidienne (${selectedMetric.unit})", style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(12.dp))
 
-            val dailyValues = remember(meals, daysCount, selectedMetric, startDate, viewModel) {
-                (0 until daysCount).map { offset ->
-                    val date = startDate.plusDays(offset)
-                    val epoch = date.toEpochDay()
-                    val dayMeals = meals.filter { it.dateEpochDay == epoch }
-                    val value = if (selectedMetric == TrendMetric.GRAMS) {
-                        dayMeals.sumOf { viewModel.getMealGrams(it) }.toFloat()
-                    } else {
-                        dayMeals.sumOf { viewModel.getMealCo2(it) }.toFloat()
-                    }
-                    val label = date.format(DateTimeFormatter.ofPattern("dd/MM", Locale.getDefault()))
-                    Pair(label, value)
-                }
-            }
-
             DailyBarChart(
                 data = dailyValues,
                 primaryColor = MaterialTheme.colorScheme.primary,
@@ -175,20 +215,55 @@ fun SummaryAndDailyChart(
         }
     }
 
-    MealTypeDistributionCard(meals = meals)
+    MealTypeDistributionCard(meals = periodMeals)
 }
 
 @Composable
 fun YearOverviewSection(
     year: Int,
-    meals: List<MealEntry>,
+    allMeals: List<MealEntry>,
+    yearMeals: List<MealEntry>,
     viewModel: MainViewModel,
+    imputeMissing: Boolean,
     selectedMetric: TrendMetric,
     selectedMonth: YearMonth,
     onSelectMonth: (YearMonth) -> Unit
 ) {
-    val totalGrams = meals.sumOf { viewModel.getMealGrams(it) }
-    val totalCo2 = meals.sumOf { viewModel.getMealCo2(it) }
+    val (avgMealGrams, avgMealCo2) = remember(allMeals) {
+        viewModel.get30DaysMealAverages(allMeals)
+    }
+
+    val monthlyData = (1..12).map { m ->
+        val ym = YearMonth.of(year, m)
+        val mMeals = yearMeals.filter {
+            val d = LocalDate.ofEpochDay(it.dateEpochDay)
+            d.year == year && d.monthValue == m
+        }
+
+        var mGrams = mMeals.sumOf { viewModel.getMealGrams(it) }
+        var mCo2 = mMeals.sumOf { viewModel.getMealCo2(it) }
+
+        if (imputeMissing) {
+            val daysInMonth = ym.lengthOfMonth()
+            for (d in 1..daysInMonth) {
+                val epoch = ym.atDay(d).toEpochDay()
+                val dayMeals = mMeals.filter { it.dateEpochDay == epoch }
+                if (!dayMeals.any { it.mealPeriod == MealPeriod.LUNCH }) {
+                    mGrams += avgMealGrams
+                    mCo2 += avgMealCo2
+                }
+                if (!dayMeals.any { it.mealPeriod == MealPeriod.DINNER }) {
+                    mGrams += avgMealGrams
+                    mCo2 += avgMealCo2
+                }
+            }
+        }
+
+        val value = if (selectedMetric == TrendMetric.GRAMS) mGrams.toFloat() else mCo2.toFloat()
+        Triple(ym, ym.month.getDisplayName(TextStyle.SHORT, Locale.FRENCH), value)
+    }
+
+    val totalYearValue = monthlyData.sumOf { it.third.toDouble() }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
@@ -198,15 +273,15 @@ fun YearOverviewSection(
             Text("Bilan de l'année $year", style = MaterialTheme.typography.labelMedium)
             Spacer(modifier = Modifier.height(4.dp))
             val mainText = if (selectedMetric == TrendMetric.GRAMS) {
-                "${totalGrams.toInt()} g de viande"
+                "${totalYearValue.toInt()} g de viande"
             } else {
-                "${String.format(Locale.getDefault(), "%.2f", totalCo2)} kg CO2e"
+                "${String.format(Locale.getDefault(), "%.2f", totalYearValue)} kg CO2e"
             }
             Text(mainText, style = MaterialTheme.typography.headlineMedium)
             val avgMonthText = if (selectedMetric == TrendMetric.GRAMS) {
-                "${(totalGrams / 12.0).toInt()} g / mois en moyenne"
+                "${(totalYearValue / 12.0).toInt()} g / mois en moyenne"
             } else {
-                "${String.format(Locale.getDefault(), "%.2f", totalCo2 / 12.0)} kg CO2e / mois en moyenne"
+                "${String.format(Locale.getDefault(), "%.2f", totalYearValue / 12.0)} kg CO2e / mois en moyenne"
             }
             Text(avgMonthText, style = MaterialTheme.typography.bodyMedium)
         }
@@ -223,20 +298,6 @@ fun YearOverviewSection(
             )
             Spacer(modifier = Modifier.height(12.dp))
 
-            val monthlyData = (1..12).map { m ->
-                val ym = YearMonth.of(year, m)
-                val mMeals = meals.filter {
-                    val d = LocalDate.ofEpochDay(it.dateEpochDay)
-                    d.year == year && d.monthValue == m
-                }
-                val value = if (selectedMetric == TrendMetric.GRAMS) {
-                    mMeals.sumOf { viewModel.getMealGrams(it) }.toFloat()
-                } else {
-                    mMeals.sumOf { viewModel.getMealCo2(it) }.toFloat()
-                }
-                Triple(ym, ym.month.getDisplayName(TextStyle.SHORT, Locale.FRENCH), value)
-            }
-
             InteractiveBarChart(
                 items = monthlyData.map { it.second to it.third },
                 selectedIndex = selectedMonth.monthValue - 1,
@@ -251,8 +312,8 @@ fun YearOverviewSection(
     }
 
     val monthName = selectedMonth.month.getDisplayName(TextStyle.FULL, Locale.FRENCH).replaceFirstChar { it.uppercase() }
-    val monthMeals = remember(meals, selectedMonth) {
-        meals.filter {
+    val monthMeals = remember(yearMeals, selectedMonth) {
+        yearMeals.filter {
             val d = LocalDate.ofEpochDay(it.dateEpochDay)
             d.year == selectedMonth.year && d.monthValue == selectedMonth.monthValue
         }
@@ -260,8 +321,10 @@ fun YearOverviewSection(
 
     SummaryAndDailyChart(
         title = "Détail de $monthName ${selectedMonth.year}",
-        meals = monthMeals,
+        allMeals = allMeals,
+        periodMeals = monthMeals,
         viewModel = viewModel,
+        imputeMissing = imputeMissing,
         daysCount = selectedMonth.lengthOfMonth().toLong(),
         selectedMetric = selectedMetric,
         startDate = selectedMonth.atDay(1),
@@ -348,7 +411,7 @@ fun MealTypeDistributionCard(meals: List<MealEntry>) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Répartition des repas", style = MaterialTheme.typography.titleMedium)
+            Text("Répartition des repas renseignés", style = MaterialTheme.typography.titleMedium)
             Text("🥩 Viande rouge : $redCount repas")
             Text("🍗 Viande blanche : $whiteCount repas")
             Text("🥗 Sans viande : $noneCount repas")

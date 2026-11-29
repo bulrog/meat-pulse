@@ -55,6 +55,8 @@ fun SettingsScreen(
     var redLarge by remember(userPrefs) { mutableStateOf(userPrefs.redLargeGrams.toInt().toString()) }
     var redCo2 by remember(userPrefs) { mutableStateOf(userPrefs.redCo2PerKg.toString()) }
 
+    var imputeMissing by remember(userPrefs) { mutableStateOf(userPrefs.imputeMissingMeals) }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
@@ -322,7 +324,7 @@ fun SettingsScreen(
                                     title = "Empreinte CO2e de la viande rouge",
                                     explanation = "En raison de la fermentation entérique des ruminants (méthane) et des besoins fourragers, le bœuf génère entre 25 et 35 kg CO2e par kilo de viande (voire jusqu'à 60-100 kg selon le mode d'élevage). La valeur moyenne française retenue par l'ADEME est de ~27.0 kg CO2e/kg.",
                                     sourceName = "Our World in Data / Poore & Nemecek",
-                                    sourceUrl = "https://ourworldindata.org/food-choice-vs-eating-local"
+                                    sourceUrl = "https://ourworldindata.org"
                                 )
                             },
                             modifier = Modifier.size(24.dp)
@@ -338,6 +340,34 @@ fun SettingsScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth()
                     )
+                }
+            }
+
+            // Section 4: Imputation des repas manquants
+            Text("Données & Tendances", style = MaterialTheme.typography.titleMedium)
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Combler les repas oubliés", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "Appliquer automatiquement votre consommation moyenne des 30 derniers jours pour chaque repas non renseigné dans les calculs de tendances.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                        }
+                        Switch(
+                            checked = imputeMissing,
+                            onCheckedChange = { imputeMissing = it }
+                        )
+                    }
                 }
             }
 
@@ -368,7 +398,9 @@ fun SettingsScreen(
                             redSmallGrams = redSmall.toFloatOrNull() ?: 70f,
                             redMediumGrams = redMedium.toFloatOrNull() ?: 125f,
                             redLargeGrams = redLarge.toFloatOrNull() ?: 200f,
-                            redCo2PerKg = redCo2.toFloatOrNull() ?: 27.0f
+                            redCo2PerKg = redCo2.toFloatOrNull() ?: 27.0f,
+
+                            imputeMissingMeals = imputeMissing
                         )
                         viewModel.updatePreferences(updated)
                         snackbarMessage = "Réglages enregistrés !"

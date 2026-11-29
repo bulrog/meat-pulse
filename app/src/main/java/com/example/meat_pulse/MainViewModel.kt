@@ -43,6 +43,19 @@ class MainViewModel(
         return (grams / 1000.0) * factor
     }
 
+    // Moyenne des repas sur les 30 derniers jours (en g et en kg CO2e par repas enregistré)
+    fun get30DaysMealAverages(meals: List<MealEntry>, today: LocalDate = LocalDate.now()): Pair<Double, Double> {
+        val startEpoch = today.minusDays(29).toEpochDay()
+        val last30DaysMeals = meals.filter { it.dateEpochDay >= startEpoch }
+        if (last30DaysMeals.isEmpty()) return Pair(0.0, 0.0)
+
+        val totalGrams = last30DaysMeals.sumOf { getMealGrams(it) }
+        val totalCo2 = last30DaysMeals.sumOf { getMealCo2(it) }
+        val count = last30DaysMeals.size.toDouble()
+
+        return Pair(totalGrams / count, totalCo2 / count)
+    }
+
     fun saveMeal(
         date: LocalDate,
         period: MealPeriod,
