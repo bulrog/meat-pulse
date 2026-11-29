@@ -61,6 +61,13 @@ Transitioning towards more sustainable or balanced eating habits starts with awa
 | **Étape 2.4** | **Personnalisation des portions & facteurs CO2e** | Permettre à l'utilisateur de configurer les poids (g) pour petite/moyenne/grande portion et les ratios d'émissions (kg CO2e/kg) pour viande blanche et rouge, avec persistance dans les préférences. | ✅ Done |
 | **Étape 2.5** | **Infobulles explicatives & liens sources** | Ajouter une icône d'aide (?) à côté de chaque réglage ouvrant une boîte de dialogue explicative détaillant l'origine du calcul avec un lien cliquable vers la source web officielle. | ✅ Done |
 | **Étape 2.6** | **Option d'imputation par la moyenne mensuelle** | Ajouter une option dans les réglages permettant, pour les repas oubliés/non saisis, d'appliquer automatiquement la moyenne observée sur les 30 derniers jours pour les calculs de tendances, modifiable ultérieurement. | ✅ Done |
+| **Étape 2.7** | **Son de notification personnalisé ("Yum Yum")** | Ajout du son de notification personnalisé `yumyum.mp3`, option d'activation/désactivation dans les réglages, bouton test immédiat et attribution à l'auteur (Larakaa sur Freesound). | ✅ Done |
+
+---
+
+## 🎵 Credits & Attributions
+
+- Notification Sound: *"503492__larakaa__yumyum"* by [Larakaa on Freesound](https://freesound.org/people/Larakaa/sounds/503492/) (Creative Commons License).
 
 ---
 

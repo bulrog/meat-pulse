@@ -17,7 +17,10 @@ data class UserPreferences(
     val redCo2PerKg: Float = 27.0f,
 
     // Imputation automatique des repas manquants
-    val imputeMissingMeals: Boolean = false
+    val imputeMissingMeals: Boolean = false,
+
+    // Son de notification personnalisé (yumyum)
+    val customSoundEnabled: Boolean = true
 )
 
 object PreferencesManager {
@@ -35,6 +38,7 @@ object PreferencesManager {
     private const val KEY_RED_CO2 = "red_co2_per_kg"
 
     private const val KEY_IMPUTE_MISSING = "impute_missing_meals"
+    private const val KEY_CUSTOM_SOUND = "custom_sound_enabled"
 
     private fun getPrefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -52,7 +56,8 @@ object PreferencesManager {
             redLargeGrams = p.getFloat(KEY_RED_LARGE, 200f),
             redCo2PerKg = p.getFloat(KEY_RED_CO2, 27.0f),
 
-            imputeMissingMeals = p.getBoolean(KEY_IMPUTE_MISSING, false)
+            imputeMissingMeals = p.getBoolean(KEY_IMPUTE_MISSING, false),
+            customSoundEnabled = p.getBoolean(KEY_CUSTOM_SOUND, true)
         )
     }
 
@@ -69,6 +74,7 @@ object PreferencesManager {
             putFloat(KEY_RED_CO2, prefs.redCo2PerKg)
 
             putBoolean(KEY_IMPUTE_MISSING, prefs.imputeMissingMeals)
+            putBoolean(KEY_CUSTOM_SOUND, prefs.customSoundEnabled)
             apply()
         }
     }

@@ -56,6 +56,7 @@ fun SettingsScreen(
     var redCo2 by remember(userPrefs) { mutableStateOf(userPrefs.redCo2PerKg.toString()) }
 
     var imputeMissing by remember(userPrefs) { mutableStateOf(userPrefs.imputeMissingMeals) }
+    var customSound by remember(userPrefs) { mutableStateOf(userPrefs.customSoundEnabled) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -129,7 +130,7 @@ fun SettingsScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -168,6 +169,71 @@ fun SettingsScreen(
                                     snackbarMessage = "Rappels désactivés."
                                 }
                             }
+                        )
+                    }
+
+                    HorizontalDivider()
+
+                    // Switch pour le son YumYum
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Son personnalisé (Yum Yum)", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "Joue le son 'Yum Yum' lors de la notification",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                        }
+                        Switch(
+                            checked = customSound,
+                            onCheckedChange = { enabled ->
+                                customSound = enabled
+                                viewModel.updatePreferences(userPrefs.copy(customSoundEnabled = enabled))
+                                snackbarMessage = if (enabled) "Son Yum Yum activé !" else "Son standard rétabli."
+                            }
+                        )
+                    }
+
+                    // Bouton tester la notification immédiatement
+                    OutlinedButton(
+                        onClick = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                val hasPermission = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.POST_NOTIFICATIONS
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (!hasPermission) {
+                                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    return@OutlinedButton
+                                }
+                            }
+                            ReminderWorker.triggerTestNotification(context)
+                            snackbarMessage = "Notification de test envoyée (délai: 2s)..."
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("🔔 Tester la notification maintenant")
+                    }
+
+                    // Crédit de l'auteur du son
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://freesound.org/people/Larakaa/sounds/503492/"))
+                                context.startActivity(intent)
+                            },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "🎵 Son par Larakaa sur Freesound (Licence CC)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -400,7 +466,8 @@ fun SettingsScreen(
                             redLargeGrams = redLarge.toFloatOrNull() ?: 200f,
                             redCo2PerKg = redCo2.toFloatOrNull() ?: 27.0f,
 
-                            imputeMissingMeals = imputeMissing
+                            imputeMissingMeals = imputeMissing,
+                            customSoundEnabled = customSound
                         )
                         viewModel.updatePreferences(updated)
                         snackbarMessage = "Réglages enregistrés !"
