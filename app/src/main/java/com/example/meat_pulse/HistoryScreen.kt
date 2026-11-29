@@ -1,5 +1,6 @@
 package com.example.meat_pulse
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,9 +12,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.*
+
+sealed class HistoryListItem {
+    data class Logged(val meal: MealEntry) : HistoryListItem()
+    data class Missing(val dateEpochDay: Long, val period: MealPeriod) : HistoryListItem()
+}
 
 @Composable
 fun HistoryScreen(
@@ -22,9 +29,52 @@ fun HistoryScreen(
 ) {
     val meals by viewModel.allMeals.collectAsState()
     var mealToEdit by remember { mutableStateOf<MealEntry?>(null) }
+    var missingToCreate by remember { mutableStateOf<Pair<LocalDate, MealPeriod>?>(null) }
     val dateFormatter = remember { DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH) }
 
-    if (meals.isEmpty()) {
+    // Construction de la liste incluant les repas enregistrés et les repas manquants
+    val historyItems = remember(meals) {
+        val today = LocalDate.now()
+        val currentHour = LocalTime.now().hour
+
+        // Si aucun repas, on vérifie au moins les 7 derniers jours
+        val minEpochDay = meals.minOfOrNull { it.dateEpochDay } ?: today.minusDays(6).toEpochDay()
+        val oldestDate = LocalDate.ofEpochDay(minEpochDay)
+
+        // Ensemble des repas existants : Set de Pair(epochDay, MealPeriod)
+        val existingMealsMap = meals.groupBy { it.dateEpochDay to it.mealPeriod }
+
+        val items = mutableListOf<HistoryListItem>()
+
+        var cursor = today
+        while (!cursor.isBefore(oldestDate)) {
+            val epoch = cursor.toEpochDay()
+            val isToday = cursor.isEqual(today)
+
+            // 1. Dîner (soir)
+            val dinnerLogged = existingMealsMap[epoch to MealPeriod.DINNER]
+            if (!dinnerLogged.isNullOrEmpty()) {
+                dinnerLogged.forEach { items.add(HistoryListItem.Logged(it)) }
+            } else if (!isToday || currentHour >= 20) {
+                // Manquant si c'est un jour passé, ou aujourd'hui après 20h
+                items.add(HistoryListItem.Missing(epoch, MealPeriod.DINNER))
+            }
+
+            // 2. Déjeuner (midi)
+            val lunchLogged = existingMealsMap[epoch to MealPeriod.LUNCH]
+            if (!lunchLogged.isNullOrEmpty()) {
+                lunchLogged.forEach { items.add(HistoryListItem.Logged(it)) }
+            } else if (!isToday || currentHour >= 13) {
+                // Manquant si c'est un jour passé, ou aujourd'hui après 13h
+                items.add(HistoryListItem.Missing(epoch, MealPeriod.LUNCH))
+            }
+
+            cursor = cursor.minusDays(1)
+        }
+        items
+    }
+
+    if (historyItems.isEmpty()) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Aucun repas enregistré pour le moment.", style = MaterialTheme.typography.bodyLarge)
         }
@@ -34,17 +84,37 @@ fun HistoryScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(meals, key = { it.id }) { meal ->
-                val date = LocalDate.ofEpochDay(meal.dateEpochDay)
-                MealCard(
-                    meal = meal,
-                    dateLabel = "${date.format(dateFormatter).replaceFirstChar { it.uppercase() }} • ${meal.mealPeriod.label}",
-                    onClick = { mealToEdit = meal }
-                )
+            items(
+                items = historyItems,
+                key = { item ->
+                    when (item) {
+                        is HistoryListItem.Logged -> "logged_${item.meal.id}"
+                        is HistoryListItem.Missing -> "missing_${item.dateEpochDay}_${item.period.name}"
+                    }
+                }
+            ) { item ->
+                when (item) {
+                    is HistoryListItem.Logged -> {
+                        val date = LocalDate.ofEpochDay(item.meal.dateEpochDay)
+                        MealCard(
+                            meal = item.meal,
+                            dateLabel = "${date.format(dateFormatter).replaceFirstChar { it.uppercase() }} • ${item.meal.mealPeriod.label}",
+                            onClick = { mealToEdit = item.meal }
+                        )
+                    }
+                    is HistoryListItem.Missing -> {
+                        val date = LocalDate.ofEpochDay(item.dateEpochDay)
+                        MissingMealCard(
+                            dateLabel = "${date.format(dateFormatter).replaceFirstChar { it.uppercase() }} • ${item.period.label}",
+                            onClick = { missingToCreate = Pair(date, item.period) }
+                        )
+                    }
+                }
             }
         }
     }
 
+    // Modal pour éditer / supprimer un repas existant
     mealToEdit?.let { meal ->
         EditMealDialog(
             meal = meal,
@@ -56,6 +126,19 @@ fun HistoryScreen(
             onDelete = {
                 viewModel.deleteMeal(meal)
                 mealToEdit = null
+            }
+        )
+    }
+
+    // Modal pour saisir directement un repas manquant
+    missingToCreate?.let { (date, period) ->
+        CreateMissingMealDialog(
+            date = date,
+            period = period,
+            onDismiss = { missingToCreate = null },
+            onSave = { meatType, portion ->
+                viewModel.saveMeal(date, period, meatType, portion)
+                missingToCreate = null
             }
         )
     }
@@ -94,6 +177,100 @@ fun MealCard(meal: MealEntry, dateLabel: String, onClick: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+fun MissingMealCard(dateLabel: String, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(dateLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "⚠️ Repas non renseigné",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            FilledTonalButton(
+                onClick = onClick,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                )
+            ) {
+                Text("Remplir")
+            }
+        }
+    }
+}
+
+@Composable
+fun CreateMissingMealDialog(
+    date: LocalDate,
+    period: MealPeriod,
+    onDismiss: () -> Unit,
+    onSave: (MeatType, Portion) -> Unit
+) {
+    var meatType by remember { mutableStateOf(MeatType.NONE) }
+    var portion by remember { mutableStateOf(Portion.MEDIUM) }
+    val shortDateFormatter = remember { DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Saisir le repas manquant")
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "${date.format(shortDateFormatter).replaceFirstChar { it.uppercase() }} • ${period.label}",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Text("Type de viande", style = MaterialTheme.typography.labelMedium)
+                SingleChoiceSegmentedControl(
+                    options = MeatType.values().map { it to it.label.substringBefore(" ") },
+                    selected = meatType,
+                    onSelected = { meatType = it }
+                )
+
+                if (meatType != MeatType.NONE) {
+                    Text("Portion", style = MaterialTheme.typography.labelMedium)
+                    SingleChoiceSegmentedControl(
+                        options = Portion.values().map { it to it.label.substringBefore(" ") },
+                        selected = portion,
+                        onSelected = { portion = it }
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSave(meatType, portion) }) {
+                Text("Enregistrer")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Annuler")
+            }
+        }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -139,7 +316,6 @@ fun EditMealDialog(
         title = { Text("Modifier le repas") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Choix Date & Midi/Soir
                 OutlinedButton(
                     onClick = { showDatePicker = true },
                     modifier = Modifier.fillMaxWidth()

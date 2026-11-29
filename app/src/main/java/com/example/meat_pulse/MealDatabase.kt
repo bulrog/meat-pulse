@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface MealDao {
-    @Query("SELECT * FROM meals ORDER BY dateEpochDay DESC, mealPeriod DESC")
+    @Query("SELECT * FROM meals ORDER BY dateEpochDay DESC, CASE mealPeriod WHEN 'DINNER' THEN 2 WHEN 'LUNCH' THEN 1 ELSE 0 END DESC")
     fun getAllMeals(): Flow<List<MealEntry>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
