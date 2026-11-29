@@ -1,7 +1,9 @@
 package com.example.meat_pulse
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -25,6 +27,7 @@ fun QuickEntryScreen(
     }
     var selectedMeat by remember { mutableStateOf(MeatType.WHITE) }
     var selectedPortion by remember { mutableStateOf(Portion.MEDIUM) }
+    var note by remember { mutableStateOf("") }
     var showDatePicker by remember { mutableStateOf(false) }
 
     val userPrefs by viewModel.userPreferences.collectAsState()
@@ -66,10 +69,11 @@ fun QuickEntryScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Choix Date & Période
+            // 1. Choix Date & Période
             Text("1. Moment du repas", style = MaterialTheme.typography.titleMedium)
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -94,7 +98,7 @@ fun QuickEntryScreen(
                 )
             }
 
-            // Choix Viande
+            // 2. Choix Viande
             Text("2. Type de viande", style = MaterialTheme.typography.titleMedium)
             SingleChoiceSegmentedControl(
                 options = MeatType.values().map { it to it.label.substringBefore(" ") },
@@ -102,7 +106,7 @@ fun QuickEntryScreen(
                 onSelected = { selectedMeat = it }
             )
 
-            // Choix Portion avec les grammes personnalisés
+            // 3. Choix Portion
             if (selectedMeat != MeatType.NONE) {
                 Text("3. Portion", style = MaterialTheme.typography.titleMedium)
                 val portionOptions = Portion.values().map { portion ->
@@ -116,7 +120,17 @@ fun QuickEntryScreen(
                 )
             }
 
-            // Estimation instantanée calculée avec les réglages utilisateur
+            // 4. Commentaire optionnel
+            Text("4. Description du repas (optionnel)", style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = it },
+                placeholder = { Text("Ex: Poulet rôti et frites, lasagnes...") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // Estimation instantanée
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -134,12 +148,13 @@ fun QuickEntryScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Button(
                 onClick = {
-                    viewModel.saveMeal(selectedDate, selectedPeriod, selectedMeat, selectedPortion) {
+                    viewModel.saveMeal(selectedDate, selectedPeriod, selectedMeat, selectedPortion, note) {
                         snackbarMessage = "Repas (${selectedPeriod.label}) enregistré !"
+                        note = ""
                     }
                 },
                 modifier = Modifier
@@ -148,6 +163,8 @@ fun QuickEntryScreen(
             ) {
                 Text("Enregistrer ce repas")
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
         }
         SnackbarHost(hostState = snackbarHostState, modifier = Modifier.padding(16.dp))
     }

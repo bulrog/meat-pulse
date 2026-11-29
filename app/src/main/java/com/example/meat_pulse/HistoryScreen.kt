@@ -133,8 +133,8 @@ fun HistoryScreen(
             period = period,
             viewModel = viewModel,
             onDismiss = { missingToCreate = null },
-            onSave = { meatType, portion ->
-                viewModel.saveMeal(date, period, meatType, portion)
+            onSave = { meatType, portion, note ->
+                viewModel.saveMeal(date, period, meatType, portion, note)
                 missingToCreate = null
             }
         )
@@ -163,6 +163,14 @@ fun MealCard(meal: MealEntry, grams: Double, co2: Double, dateLabel: String, onC
                     text = if (meal.meatType == MeatType.NONE) "Repas sans viande" else "${meal.meatType.label.substringBefore(" ")} - ${meal.portion.label.substringBefore(" ")}",
                     style = MaterialTheme.typography.titleMedium
                 )
+                if (meal.note.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "💬 \"${meal.note}\"",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text("${grams.toInt()} g", style = MaterialTheme.typography.bodyLarge)
@@ -222,10 +230,11 @@ fun CreateMissingMealDialog(
     period: MealPeriod,
     viewModel: MainViewModel,
     onDismiss: () -> Unit,
-    onSave: (MeatType, Portion) -> Unit
+    onSave: (MeatType, Portion, String) -> Unit
 ) {
     var meatType by remember { mutableStateOf(MeatType.NONE) }
     var portion by remember { mutableStateOf(Portion.MEDIUM) }
+    var note by remember { mutableStateOf("") }
     val shortDateFormatter = remember { DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH) }
 
     AlertDialog(
@@ -258,10 +267,19 @@ fun CreateMissingMealDialog(
                         onSelected = { portion = it }
                     )
                 }
+
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text("Commentaire (optionnel)") },
+                    placeholder = { Text("Ex: Poulet rôti...") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(meatType, portion) }) {
+            Button(onClick = { onSave(meatType, portion, note) }) {
                 Text("Enregistrer")
             }
         },
@@ -286,6 +304,7 @@ fun EditMealDialog(
     var selectedPeriod by remember { mutableStateOf(meal.mealPeriod) }
     var meatType by remember { mutableStateOf(meal.meatType) }
     var portion by remember { mutableStateOf(meal.portion) }
+    var note by remember { mutableStateOf(meal.note) }
     var showDatePicker by remember { mutableStateOf(false) }
 
     val shortDateFormatter = remember { DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH) }
@@ -350,6 +369,15 @@ fun EditMealDialog(
                         onSelected = { portion = it }
                     )
                 }
+
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text("Commentaire (optionnel)") },
+                    placeholder = { Text("Ex: Plat préparé...") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
         confirmButton = {
@@ -359,7 +387,8 @@ fun EditMealDialog(
                         dateEpochDay = selectedDate.toEpochDay(),
                         mealPeriod = selectedPeriod,
                         meatType = meatType,
-                        portion = if (meatType == MeatType.NONE) Portion.SMALL else portion
+                        portion = if (meatType == MeatType.NONE) Portion.SMALL else portion,
+                        note = note.trim()
                     )
                 )
             }) {

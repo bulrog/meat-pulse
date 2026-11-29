@@ -21,6 +21,7 @@ Transitioning towards more sustainable or balanced eating habits starts with awa
 - Fast logging with rough portions (Small / Medium / Large).
 - Basic meat categorization (Red, White, None).
 - Meal-based logging: date selection (Today, Yesterday, Calendar picker) and period (**Lunch / Dinner**), rather than exact timestamps.
+- Optional meal note / description (e.g., "Roast chicken, lasagna...").
 - Direct conversion into estimated grams and CO2 emissions.
 - Past entry edition to fix omissions, change date/period, or delete meals.
 - Meal-time reminders so you never forget to log.

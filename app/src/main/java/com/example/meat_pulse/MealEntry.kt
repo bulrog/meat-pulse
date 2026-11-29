@@ -23,10 +23,11 @@ enum class MealPeriod(val label: String) {
 @Entity(tableName = "meals")
 data class MealEntry(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val dateEpochDay: Long, // Nombre de jours depuis 1970-01-01 (LocalDate.toEpochDay())
+    val dateEpochDay: Long,
     val mealPeriod: MealPeriod = MealPeriod.LUNCH,
     val meatType: MeatType,
     val portion: Portion,
+    val note: String = "",
     val updatedAt: Long = System.currentTimeMillis()
 ) {
     val grams: Double get() = if (meatType == MeatType.NONE) 0.0 else portion.grams

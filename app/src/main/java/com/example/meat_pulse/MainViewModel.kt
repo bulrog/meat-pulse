@@ -43,7 +43,6 @@ class MainViewModel(
         return (grams / 1000.0) * factor
     }
 
-    // Moyenne des repas sur les 30 derniers jours (en g et en kg CO2e par repas enregistré)
     fun get30DaysMealAverages(meals: List<MealEntry>, today: LocalDate = LocalDate.now()): Pair<Double, Double> {
         val startEpoch = today.minusDays(29).toEpochDay()
         val last30DaysMeals = meals.filter { it.dateEpochDay >= startEpoch }
@@ -61,6 +60,7 @@ class MainViewModel(
         period: MealPeriod,
         meatType: MeatType,
         portion: Portion,
+        note: String = "",
         onSaved: () -> Unit = {}
     ) {
         viewModelScope.launch {
@@ -69,7 +69,8 @@ class MainViewModel(
                     dateEpochDay = date.toEpochDay(),
                     mealPeriod = period,
                     meatType = meatType,
-                    portion = if (meatType == MeatType.NONE) Portion.SMALL else portion
+                    portion = if (meatType == MeatType.NONE) Portion.SMALL else portion,
+                    note = note.trim()
                 )
             )
             onSaved()
@@ -100,7 +101,10 @@ class MainViewModel(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "meat_pulse.db"
-                ).fallbackToDestructiveMigration().build()
+                )
+                    .addMigrations(MIGRATION_2_3)
+                    .fallbackToDestructiveMigration()
+                    .build()
                 INSTANCE = instance
                 instance
             }
