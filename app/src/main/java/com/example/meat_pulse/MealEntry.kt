@@ -5,7 +5,7 @@ import androidx.room.PrimaryKey
 
 enum class MeatType(val label: String, val co2PerKg: Double) {
     NONE("Aucune", 0.0),
-    WHITE("Blanche (volaille/porc)", 6.0),
+    WHITE("Blanche/Poisson (volaille, porc, poisson)", 6.0),
     RED("Rouge (bœuf/agneau)", 27.0)
 }
 

@@ -312,8 +312,8 @@ fun SettingsScreen(
                 }
             }
 
-            // Section 2: Viande Blanche
-            Text("🍗 Viande Blanche (volaille, porc)", style = MaterialTheme.typography.titleMedium)
+            // Section 2: Viande Blanche / Poisson
+            Text("🍗🐟 Viande Blanche / Poisson", style = MaterialTheme.typography.titleMedium)
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -328,8 +328,8 @@ fun SettingsScreen(
                         IconButton(
                             onClick = {
                                 helpDialogInfo = HelpDialogInfo(
-                                    title = "Tailles des portions de viande blanche",
-                                    explanation = "Les repères nutritionnels de santé publique estiment généralement une portion adulte standard à ~100-120g (un filet de poulet, une escalope de porc). Une portion réduite équivaut à ~70g, tandis qu'une grande portion (cuisse de poulet entière, repas généreux) avoisine 180-200g.",
+                                    title = "Portions de viande blanche / poisson",
+                                    explanation = "Les repères nutritionnels de santé publique estiment généralement une portion adulte standard à ~100-125g (un filet de poulet, une escalope de porc ou un filet de poisson). Une portion réduite équivaut à ~70g, tandis qu'une grande portion avoisine 180-200g.",
                                     sourceName = "Manger Bouger (Santé Publique France)",
                                     sourceUrl = "https://www.mangerbouger.fr"
                                 )
@@ -375,8 +375,8 @@ fun SettingsScreen(
                         IconButton(
                             onClick = {
                                 helpDialogInfo = HelpDialogInfo(
-                                    title = "Empreinte CO2e de la viande blanche",
-                                    explanation = "La volaille émet en moyenne 5 à 7 kg CO2e par kilo de viande consommée (alimentation, élevage, abattage, distribution). Le porc se situe autour de 6 à 8 kg CO2e/kg. La moyenne standard retenue par défaut est de 6.0 kg CO2e/kg.",
+                                    title = "Empreinte CO2e (viande blanche / poisson)",
+                                    explanation = "La volaille et le poisson émettent en moyenne 5 à 7 kg CO2e par kilo consommé, et le porc autour de 6 à 8 kg CO2e/kg. La moyenne standard retenue par défaut est de 6.0 kg CO2e/kg.",
                                     sourceName = "Base Agribalyse / ADEME",
                                     sourceUrl = "https://agribalyse.ademe.fr"
                                 )

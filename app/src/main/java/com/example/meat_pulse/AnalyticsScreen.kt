@@ -73,7 +73,7 @@ fun AnalyticsScreen(
                         Text("Record : ${redStreak.maxDays} j", style = MaterialTheme.typography.bodySmall)
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("🍗 Sans blanche", style = MaterialTheme.typography.labelMedium)
+                        Text("🍗 Sans blanche/poisson", style = MaterialTheme.typography.labelMedium)
                         Text("${whiteStreak.currentDays} j", style = MaterialTheme.typography.titleLarge)
                         Text("Record : ${whiteStreak.maxDays} j", style = MaterialTheme.typography.bodySmall)
                     }
@@ -534,7 +534,7 @@ fun MealTypeDistributionCard(meals: List<MealEntry>) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Répartition des repas renseignés", style = MaterialTheme.typography.titleMedium)
             Text("🥩 Viande rouge : $redCount repas")
-            Text("🍗 Viande blanche : $whiteCount repas")
+            Text("🍗 Viande blanche / Poisson : $whiteCount repas")
             Text("🥗 Sans viande : $noneCount repas")
         }
     }
