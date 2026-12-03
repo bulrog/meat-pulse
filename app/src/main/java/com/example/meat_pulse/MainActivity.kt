@@ -1,5 +1,7 @@
 package com.example.meat_pulse
 
+import android.content.Context
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -9,9 +11,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import com.example.meat_pulse.ui.theme.MeatpulseTheme
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        val prefs = PreferencesManager.loadPreferences(newBase)
+        val lang = prefs.appLanguage
+        if (lang == "fr" || lang == "en") {
+            val locale = Locale(lang)
+            Locale.setDefault(locale)
+            val config = Configuration(newBase.resources.configuration)
+            config.setLocale(locale)
+            super.attachBaseContext(newBase.createConfigurationContext(config))
+        } else {
+            super.attachBaseContext(newBase)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -33,10 +51,10 @@ fun MainAppScaffold(viewModel: MainViewModel) {
     var selectedTab by remember { mutableIntStateOf(0) }
 
     val title = when (selectedTab) {
-        0 -> "Meat Pulse - Saisie"
-        1 -> "Meat Pulse - Historique"
-        2 -> "Meat Pulse - Tendances"
-        else -> "Meat Pulse - Réglages"
+        0 -> stringResource(R.string.title_entry)
+        1 -> stringResource(R.string.title_history)
+        2 -> stringResource(R.string.title_trends)
+        else -> stringResource(R.string.title_settings)
     }
 
     Scaffold(
@@ -54,25 +72,25 @@ fun MainAppScaffold(viewModel: MainViewModel) {
                 NavigationBarItem(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    label = { Text("Saisie") },
+                    label = { Text(stringResource(R.string.tab_entry)) },
                     icon = { Text("➕") }
                 )
                 NavigationBarItem(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    label = { Text("Historique") },
+                    label = { Text(stringResource(R.string.tab_history)) },
                     icon = { Text("📋") }
                 )
                 NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
-                    label = { Text("Tendances") },
+                    label = { Text(stringResource(R.string.tab_trends)) },
                     icon = { Text("📊") }
                 )
                 NavigationBarItem(
                     selected = selectedTab == 3,
                     onClick = { selectedTab = 3 },
-                    label = { Text("Réglages") },
+                    label = { Text(stringResource(R.string.tab_settings)) },
                     icon = { Text("⚙️") }
                 )
             }

@@ -7,6 +7,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.LocalDate
@@ -32,9 +34,10 @@ fun QuickEntryScreen(
 
     val userPrefs by viewModel.userPreferences.collectAsState()
 
+    val context = LocalContext.current
     var snackbarMessage by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val shortDateFormatter = remember { DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH) }
+    val shortDateFormatter = remember { DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault()) }
 
     LaunchedEffect(snackbarMessage) {
         snackbarMessage?.let {
@@ -55,10 +58,10 @@ fun QuickEntryScreen(
                         selectedDate = Instant.ofEpochMilli(millis).atZone(ZoneId.of("UTC")).toLocalDate()
                     }
                     showDatePicker = false
-                }) { Text("OK") }
+                }) { Text(stringResource(R.string.ok)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Annuler") }
+                TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.cancel)) }
             }
         ) {
             DatePicker(state = datePickerState)
@@ -74,7 +77,7 @@ fun QuickEntryScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // 1. Choix Date & Période
-            Text("1. Moment du repas", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.step_when), style = MaterialTheme.typography.titleMedium)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -84,14 +87,14 @@ fun QuickEntryScreen(
                     modifier = Modifier.weight(1.3f)
                 ) {
                     val label = when (selectedDate) {
-                        LocalDate.now() -> "Aujourd'hui"
-                        LocalDate.now().minusDays(1) -> "Hier"
+                        LocalDate.now() -> stringResource(R.string.today)
+                        LocalDate.now().minusDays(1) -> stringResource(R.string.yesterday)
                         else -> selectedDate.format(shortDateFormatter).replaceFirstChar { it.uppercase() }
                     }
                     Text(label)
                 }
                 SingleChoiceSegmentedControl(
-                    options = MealPeriod.values().map { it to it.label },
+                    options = MealPeriod.values().map { it to stringResource(it.labelRes) },
                     selected = selectedPeriod,
                     onSelected = { selectedPeriod = it },
                     modifier = Modifier.weight(1.2f)
@@ -99,19 +102,19 @@ fun QuickEntryScreen(
             }
 
             // 2. Choix Viande
-            Text("2. Type de viande", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.step_meat), style = MaterialTheme.typography.titleMedium)
             SingleChoiceSegmentedControl(
-                options = MeatType.values().map { it to it.label.substringBefore(" ") },
+                options = MeatType.values().map { it to stringResource(it.labelRes) },
                 selected = selectedMeat,
                 onSelected = { selectedMeat = it }
             )
 
             // 3. Choix Portion
             if (selectedMeat != MeatType.NONE) {
-                Text("3. Portion", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.step_portion), style = MaterialTheme.typography.titleMedium)
                 val portionOptions = Portion.values().map { portion ->
                     val grams = viewModel.getPortionGrams(selectedMeat, portion).toInt()
-                    portion to "${portion.label.substringBefore(" ")} (${grams}g)"
+                    portion to "${stringResource(portion.labelRes)} (${grams}g)"
                 }
                 SingleChoiceSegmentedControl(
                     options = portionOptions,
@@ -121,11 +124,11 @@ fun QuickEntryScreen(
             }
 
             // 4. Commentaire optionnel
-            Text("4. Description du repas (optionnel)", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.step_note), style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it },
-                placeholder = { Text("Ex: Poulet rôti et frites, lasagnes...") },
+                placeholder = { Text(stringResource(R.string.note_placeholder)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -139,10 +142,14 @@ fun QuickEntryScreen(
                     val grams = viewModel.getPortionGrams(selectedMeat, selectedPortion)
                     val factor = PreferencesManager.getCo2PerKg(selectedMeat, userPrefs)
                     val co2 = (grams / 1000.0) * factor
-                    Text("Impact estimé :", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.estimated_impact), style = MaterialTheme.typography.labelMedium)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        "${grams.toInt()} g de viande  •  ${String.format(Locale.getDefault(), "%.2f", co2)} kg CO2e",
+                        stringResource(
+                            R.string.impact_summary,
+                            grams.toInt(),
+                            String.format(Locale.getDefault(), "%.2f", co2)
+                        ),
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
@@ -152,8 +159,9 @@ fun QuickEntryScreen(
 
             Button(
                 onClick = {
+                    val periodStr = context.getString(selectedPeriod.labelRes)
                     viewModel.saveMeal(selectedDate, selectedPeriod, selectedMeat, selectedPortion, note) {
-                        snackbarMessage = "Repas (${selectedPeriod.label}) enregistré !"
+                        snackbarMessage = context.getString(R.string.meal_saved, periodStr)
                         note = ""
                     }
                 },
@@ -161,7 +169,7 @@ fun QuickEntryScreen(
                     .fillMaxWidth()
                     .height(52.dp)
             ) {
-                Text("Enregistrer ce repas")
+                Text(stringResource(R.string.save_meal))
             }
 
             Spacer(modifier = Modifier.height(16.dp))

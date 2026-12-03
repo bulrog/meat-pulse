@@ -1,6 +1,7 @@
 package com.example.meat_pulse
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -18,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -179,8 +181,25 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Section 0: Langue
+            Text(stringResource(R.string.section_language), style = MaterialTheme.typography.titleMedium)
+            SingleChoiceSegmentedControl(
+                options = listOf(
+                    "system" to stringResource(R.string.lang_system),
+                    "fr" to stringResource(R.string.lang_fr),
+                    "en" to stringResource(R.string.lang_en)
+                ),
+                selected = userPrefs.appLanguage,
+                onSelected = { newLang ->
+                    if (newLang != userPrefs.appLanguage) {
+                        viewModel.updatePreferences(userPrefs.copy(appLanguage = newLang))
+                        (context as? Activity)?.recreate()
+                    }
+                }
+            )
+
             // Section 1: Notifications
-            Text("Notifications", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.section_notifications), style = MaterialTheme.typography.titleMedium)
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -483,7 +502,7 @@ fun SettingsScreen(
             }
 
             // Section 4: Imputation des repas manquants
-            Text("Données & Tendances", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.section_data_trends), style = MaterialTheme.typography.titleMedium)
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -495,9 +514,9 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Combler les repas oubliés", style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.impute_missing_title), style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "Appliquer automatiquement votre consommation moyenne des 30 derniers jours pour chaque repas non renseigné dans les calculs de tendances.",
+                                stringResource(R.string.impute_missing_desc),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.outline
                             )
@@ -510,7 +529,7 @@ fun SettingsScreen(
 
                     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
-                    Text("Sauvegarde & Transfert", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.backup_transfer_title), style = MaterialTheme.typography.titleSmall)
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -520,13 +539,13 @@ fun SettingsScreen(
                             onClick = { exportLauncher.launch("meat_pulse_backup.json") },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("📤 Exporter")
+                            Text(stringResource(R.string.btn_export))
                         }
                         OutlinedButton(
                             onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("📥 Importer")
+                            Text(stringResource(R.string.btn_import))
                         }
                     }
                 }
@@ -541,11 +560,11 @@ fun SettingsScreen(
                     onClick = {
                         val defaultPrefs = UserPreferences()
                         viewModel.updatePreferences(defaultPrefs)
-                        snackbarMessage = "Valeurs par défaut restaurées."
+                        snackbarMessage = context.getString(R.string.defaults_restored)
                     },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Défauts")
+                    Text(stringResource(R.string.defaults))
                 }
 
                 Button(
@@ -563,14 +582,15 @@ fun SettingsScreen(
 
                             imputeMissingMeals = imputeMissing,
                             customSoundEnabled = customSound,
-                            notificationVolume = notificationVolume
+                            notificationVolume = notificationVolume,
+                            appLanguage = userPrefs.appLanguage
                         )
                         viewModel.updatePreferences(updated)
-                        snackbarMessage = "Réglages enregistrés !"
+                        snackbarMessage = context.getString(R.string.settings_saved)
                     },
                     modifier = Modifier.weight(1.5f)
                 ) {
-                    Text("Enregistrer")
+                    Text(stringResource(R.string.save))
                 }
             }
 

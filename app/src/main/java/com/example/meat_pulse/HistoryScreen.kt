@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.LocalDate
@@ -31,7 +32,7 @@ fun HistoryScreen(
     val userPrefs by viewModel.userPreferences.collectAsState()
     var mealToEdit by remember { mutableStateOf<MealEntry?>(null) }
     var missingToCreate by remember { mutableStateOf<Pair<LocalDate, MealPeriod>?>(null) }
-    val dateFormatter = remember { DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH) }
+    val dateFormatter = remember { DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.getDefault()) }
 
     val historyItems = remember(meals) {
         val today = LocalDate.now()
@@ -69,7 +70,7 @@ fun HistoryScreen(
 
     if (historyItems.isEmpty()) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Aucun repas enregistré pour le moment.", style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.no_meals), style = MaterialTheme.typography.bodyLarge)
         }
     } else {
         LazyColumn(
@@ -95,14 +96,14 @@ fun HistoryScreen(
                             meal = item.meal,
                             grams = grams,
                             co2 = co2,
-                            dateLabel = "${date.format(dateFormatter).replaceFirstChar { it.uppercase() }} • ${item.meal.mealPeriod.label}",
+                            dateLabel = "${date.format(dateFormatter).replaceFirstChar { it.uppercase() }} • ${stringResource(item.meal.mealPeriod.labelRes)}",
                             onClick = { mealToEdit = item.meal }
                         )
                     }
                     is HistoryListItem.Missing -> {
                         val date = LocalDate.ofEpochDay(item.dateEpochDay)
                         MissingMealCard(
-                            dateLabel = "${date.format(dateFormatter).replaceFirstChar { it.uppercase() }} • ${item.period.label}",
+                            dateLabel = "${date.format(dateFormatter).replaceFirstChar { it.uppercase() }} • ${stringResource(item.period.labelRes)}",
                             onClick = { missingToCreate = Pair(date, item.period) }
                         )
                     }
@@ -160,7 +161,7 @@ fun MealCard(meal: MealEntry, grams: Double, co2: Double, dateLabel: String, onC
                 Text(dateLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = if (meal.meatType == MeatType.NONE) "Repas sans viande" else "${meal.meatType.label.substringBefore(" ")} - ${meal.portion.label.substringBefore(" ")}",
+                    text = if (meal.meatType == MeatType.NONE) stringResource(R.string.no_meat_meal) else "${stringResource(meal.meatType.labelRes)} - ${stringResource(meal.portion.labelRes)}",
                     style = MaterialTheme.typography.titleMedium
                 )
                 if (meal.note.isNotBlank()) {
@@ -206,7 +207,7 @@ fun MissingMealCard(dateLabel: String, onClick: () -> Unit) {
                 Text(dateLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onErrorContainer)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "⚠️ Repas non renseigné",
+                    text = stringResource(R.string.missing_meal),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -218,7 +219,7 @@ fun MissingMealCard(dateLabel: String, onClick: () -> Unit) {
                     contentColor = MaterialTheme.colorScheme.onError
                 )
             ) {
-                Text("Remplir")
+                Text(stringResource(R.string.fill_meal))
             }
         }
     }
@@ -235,31 +236,31 @@ fun CreateMissingMealDialog(
     var meatType by remember { mutableStateOf(MeatType.NONE) }
     var portion by remember { mutableStateOf(Portion.MEDIUM) }
     var note by remember { mutableStateOf("") }
-    val shortDateFormatter = remember { DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH) }
+    val shortDateFormatter = remember { DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Saisir le repas manquant") },
+        title = { Text(stringResource(R.string.fill_missing_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "${date.format(shortDateFormatter).replaceFirstChar { it.uppercase() }} • ${period.label}",
+                    "${date.format(shortDateFormatter).replaceFirstChar { it.uppercase() }} • ${stringResource(period.labelRes)}",
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary
                 )
 
-                Text("Type de viande", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.label_meat_type), style = MaterialTheme.typography.labelMedium)
                 SingleChoiceSegmentedControl(
-                    options = MeatType.values().map { it to it.label.substringBefore(" ") },
+                    options = MeatType.values().map { it to stringResource(it.labelRes) },
                     selected = meatType,
                     onSelected = { meatType = it }
                 )
 
                 if (meatType != MeatType.NONE) {
-                    Text("Portion", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.label_portion), style = MaterialTheme.typography.labelMedium)
                     val portionOptions = Portion.values().map { p ->
                         val g = viewModel.getPortionGrams(meatType, p).toInt()
-                        p to "${p.label.substringBefore(" ")} (${g}g)"
+                        p to "${stringResource(p.labelRes)} (${g}g)"
                     }
                     SingleChoiceSegmentedControl(
                         options = portionOptions,
@@ -271,8 +272,8 @@ fun CreateMissingMealDialog(
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { Text("Commentaire (optionnel)") },
-                    placeholder = { Text("Ex: Poulet rôti...") },
+                    label = { Text(stringResource(R.string.label_comment_opt)) },
+                    placeholder = { Text(stringResource(R.string.comment_placeholder_short)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -280,12 +281,12 @@ fun CreateMissingMealDialog(
         },
         confirmButton = {
             Button(onClick = { onSave(meatType, portion, note) }) {
-                Text("Enregistrer")
+                Text(stringResource(R.string.save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Annuler")
+                Text(stringResource(R.string.cancel))
             }
         }
     )
@@ -307,7 +308,7 @@ fun EditMealDialog(
     var note by remember { mutableStateOf(meal.note) }
     var showDatePicker by remember { mutableStateOf(false) }
 
-    val shortDateFormatter = remember { DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH) }
+    val shortDateFormatter = remember { DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()) }
 
     if (showDatePicker) {
         val datePickerState = rememberDatePickerState(
@@ -321,10 +322,10 @@ fun EditMealDialog(
                         selectedDate = Instant.ofEpochMilli(millis).atZone(ZoneId.of("UTC")).toLocalDate()
                     }
                     showDatePicker = false
-                }) { Text("OK") }
+                }) { Text(stringResource(R.string.ok)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Annuler") }
+                TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.cancel)) }
             }
         ) {
             DatePicker(state = datePickerState)
@@ -333,35 +334,35 @@ fun EditMealDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Modifier le repas") },
+        title = { Text(stringResource(R.string.edit_meal_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(
                     onClick = { showDatePicker = true },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Date : ${selectedDate.format(shortDateFormatter)}")
+                    Text(stringResource(R.string.date_button, selectedDate.format(shortDateFormatter)))
                 }
 
-                Text("Moment", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.label_period), style = MaterialTheme.typography.labelMedium)
                 SingleChoiceSegmentedControl(
-                    options = MealPeriod.values().map { it to it.label },
+                    options = MealPeriod.values().map { it to stringResource(it.labelRes) },
                     selected = selectedPeriod,
                     onSelected = { selectedPeriod = it }
                 )
 
-                Text("Type de viande", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.label_meat_type), style = MaterialTheme.typography.labelMedium)
                 SingleChoiceSegmentedControl(
-                    options = MeatType.values().map { it to it.label.substringBefore(" ") },
+                    options = MeatType.values().map { it to stringResource(it.labelRes) },
                     selected = meatType,
                     onSelected = { meatType = it }
                 )
 
                 if (meatType != MeatType.NONE) {
-                    Text("Portion", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.label_portion), style = MaterialTheme.typography.labelMedium)
                     val portionOptions = Portion.values().map { p ->
                         val g = viewModel.getPortionGrams(meatType, p).toInt()
-                        p to "${p.label.substringBefore(" ")} (${g}g)"
+                        p to "${stringResource(p.labelRes)} (${g}g)"
                     }
                     SingleChoiceSegmentedControl(
                         options = portionOptions,
@@ -373,8 +374,8 @@ fun EditMealDialog(
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { Text("Commentaire (optionnel)") },
-                    placeholder = { Text("Ex: Plat préparé...") },
+                    label = { Text(stringResource(R.string.label_comment_opt)) },
+                    placeholder = { Text(stringResource(R.string.comment_placeholder_edit)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -392,16 +393,16 @@ fun EditMealDialog(
                     )
                 )
             }) {
-                Text("Enregistrer")
+                Text(stringResource(R.string.save))
             }
         },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onDelete, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                    Text("Supprimer")
+                    Text(stringResource(R.string.delete))
                 }
                 TextButton(onClick = onDismiss) {
-                    Text("Annuler")
+                    Text(stringResource(R.string.cancel))
                 }
             }
         }

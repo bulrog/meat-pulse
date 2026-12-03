@@ -1,3 +1,134 @@
 <resources>
-    <string name="app_name">meat-pulse</string>
+    <string name="app_name">Meat Pulse</string>
+
+    <!-- Navigation & Titles -->
+    <string name="tab_entry">Saisie</string>
+    <string name="tab_history">Historique</string>
+    <string name="tab_trends">Tendances</string>
+    <string name="tab_settings">Réglages</string>
+    <string name="title_entry">Meat Pulse - Saisie</string>
+    <string name="title_history">Meat Pulse - Historique</string>
+    <string name="title_trends">Meat Pulse - Tendances</string>
+    <string name="title_settings">Meat Pulse - Réglages</string>
+
+    <!-- Common -->
+    <string name="ok">OK</string>
+    <string name="cancel">Annuler</string>
+    <string name="save">Enregistrer</string>
+    <string name="delete">Supprimer</string>
+    <string name="defaults">Défauts</string>
+    <string name="today">Aujourd\'hui</string>
+    <string name="yesterday">Hier</string>
+    <string name="understood">Compris</string>
+    <string name="source_prefix">🔗 Source : %1$s</string>
+
+    <!-- Enums -->
+    <string name="meat_none">Aucune</string>
+    <string name="meat_white">Blanche/Poisson</string>
+    <string name="meat_red">Rouge</string>
+    <string name="portion_small">Petite</string>
+    <string name="portion_medium">Moyenne</string>
+    <string name="portion_large">Grande</string>
+    <string name="period_lunch">Midi</string>
+    <string name="period_dinner">Soir</string>
+
+    <!-- Quick Entry -->
+    <string name="step_when">1. Moment du repas</string>
+    <string name="step_meat">2. Type de viande</string>
+    <string name="step_portion">3. Portion</string>
+    <string name="step_note">4. Description du repas (optionnel)</string>
+    <string name="note_placeholder">Ex: Poulet rôti et frites, lasagnes...</string>
+    <string name="estimated_impact">Impact estimé :</string>
+    <string name="impact_summary">%1$d g de viande  •  %2$s kg CO2e</string>
+    <string name="save_meal">Enregistrer ce repas</string>
+    <string name="meal_saved">Repas (%1$s) enregistré !</string>
+
+    <!-- History -->
+    <string name="no_meals">Aucun repas enregistré pour le moment.</string>
+    <string name="no_meat_meal">Repas sans viande</string>
+    <string name="missing_meal">⚠️ Repas non renseigné</string>
+    <string name="fill_meal">Remplir</string>
+    <string name="fill_missing_title">Saisir le repas manquant</string>
+    <string name="edit_meal_title">Modifier le repas</string>
+    <string name="date_button">Date : %1$s</string>
+    <string name="label_period">Moment</string>
+    <string name="label_meat_type">Type de viande</string>
+    <string name="label_portion">Portion</string>
+    <string name="label_comment_opt">Commentaire (optionnel)</string>
+    <string name="comment_placeholder_short">Ex: Poulet rôti...</string>
+    <string name="comment_placeholder_edit">Ex: Plat préparé...</string>
+
+    <!-- Analytics -->
+    <string name="streaks_title">🔥 Séries sans viande</string>
+    <string name="streak_no_red">🥩 Sans rouge</string>
+    <string name="streak_no_white">🍗 Sans blanche/poisson</string>
+    <string name="streak_no_meat">🥗 Sans viande</string>
+    <string name="streak_days_short">%1$d j</string>
+    <string name="streak_record">Record : %1$d j</string>
+    <string name="analysis_period">Période d\'analyse</string>
+    <string name="metric_displayed">Métrique affichée</string>
+    <string name="mode_7d">7 jours</string>
+    <string name="mode_30d">30 jours</string>
+    <string name="mode_year">Année</string>
+    <string name="metric_grams">Grammes</string>
+    <string name="metric_co2">Carbone</string>
+    <string name="imputation_banner">ℹ️ Imputation active : les repas manquants sont automatiquement complétés avec votre moyenne des 30 derniers jours.</string>
+    <string name="total_over_period">Total sur les %1$s</string>
+    <string name="total_grams_text">%1$d g de viande</string>
+    <string name="total_co2_text">%1$s kg CO2e</string>
+    <string name="avg_per_day">Moyenne : %1$s / jour</string>
+    <string name="daily_evolution">Évolution quotidienne (%1$s)</string>
+    <string name="meals_of_day">Repas du %1$s</string>
+    <string name="no_meals_for_day">Aucun repas renseigné pour ce jour.</string>
+    <string name="year_summary_title">Bilan de l\'année %1$d</string>
+    <string name="avg_per_month">%1$s / mois en moyenne</string>
+    <string name="monthly_averages_title">Moyennes mensuelles en %1$d (touchez un mois)</string>
+    <string name="month_detail_title">Détail de %1$s %2$d</string>
+    <string name="distribution_title">Répartition des repas renseignés</string>
+    <string name="dist_red">🥩 Viande rouge : %1$d repas</string>
+    <string name="dist_white">🍗 Viande blanche / Poisson : %1$d repas</string>
+    <string name="dist_none">🥗 Sans viande : %1$d repas</string>
+
+    <!-- Settings -->
+    <string name="section_language">Langue / Language</string>
+    <string name="lang_system">Système</string>
+    <string name="lang_fr">Français</string>
+    <string name="lang_en">English</string>
+    <string name="section_notifications">Notifications</string>
+    <string name="daily_reminders">Rappels quotidiens</string>
+    <string name="daily_reminders_desc">Recevoir une notification à 12h00 et 20h00</string>
+    <string name="reminders_enabled_msg">Rappels activés pour 12h00 et 20h00 !</string>
+    <string name="reminders_disabled_msg">Rappels désactivés.</string>
+    <string name="permission_denied_msg">Permission de notification refusée.</string>
+    <string name="custom_sound">Son personnalisé (Yum Yum)</string>
+    <string name="custom_sound_desc">Joue le son \'Yum Yum\' lors de la notification</string>
+    <string name="sound_enabled_msg">Son Yum Yum activé !</string>
+    <string name="sound_disabled_msg">Son standard rétabli.</string>
+    <string name="sound_volume_label">Volume du son : %1$d%%</string>
+    <string name="test_notification">🔔 Tester la notification maintenant</string>
+    <string name="test_notification_sent">Notification de test envoyée (délai: 2s)...</string>
+    <string name="sound_credit">🎵 Son par Larakaa sur Freesound (Licence CC)</string>
+    <string name="section_white_meat">🍗🐟 Viande Blanche / Poisson</string>
+    <string name="section_red_meat">🥩 Viande Rouge (bœuf, agneau)</string>
+    <string name="portions_grams_label">Portions en grammes</string>
+    <string name="portion_small_g">Petite (g)</string>
+    <string name="portion_medium_g">Moyenne (g)</string>
+    <string name="portion_large_g">Grande (g)</string>
+    <string name="emission_factor_label">Facteur d\'émission</string>
+    <string name="emission_factor_field">Facteur d\'émission (kg CO2e / kg)</string>
+    <string name="section_data_trends">Données &amp; Tendances</string>
+    <string name="impute_missing_title">Combler les repas oubliés</string>
+    <string name="impute_missing_desc">Appliquer automatiquement votre consommation moyenne des 30 derniers jours pour chaque repas non renseigné dans les calculs de tendances.</string>
+    <string name="backup_transfer_title">Sauvegarde &amp; Transfert</string>
+    <string name="btn_export">📤 Exporter</string>
+    <string name="btn_import">📥 Importer</string>
+    <string name="export_success">%1$d repas exportés avec succès !</string>
+    <string name="export_error">Erreur d\'export : %1$s</string>
+    <string name="import_confirm_title">Confirmer l\'import</string>
+    <string name="import_confirm_msg">Les repas existants ayant la même date et le même moment (Midi/Soir) seront remplacés par ceux du fichier importé. Continuer ?</string>
+    <string name="import_confirm_btn">Écraser et importer</string>
+    <string name="import_success">%1$d repas importés (doublons remplacés) !</string>
+    <string name="import_error">Erreur d\'import : %1$s</string>
+    <string name="settings_saved">Réglages enregistrés !</string>
+    <string name="defaults_restored">Valeurs par défaut restaurées.</string>
 </resources>

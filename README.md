@@ -66,7 +66,7 @@ Transitioning towards more sustainable or balanced eating habits starts with awa
 
 ---
 
-### Phase 3: New Features & Internationalization (In Progress)
+### Phase 3: New Features & Internationalization (Completed)
 
 | Step | Title | Description | Status |
 | :--- | :--- | :--- | :---: |
@@ -76,7 +76,7 @@ Transitioning towards more sustainable or balanced eating habits starts with awa
 | **Step 3.4** | **Journal Export & Import (JSON/CSV)** | Export the full meal history to a shareable file (for PC or another phone) and import an existing backup file. | ✅ Done |
 | **Step 3.5** | **Meat-Free Streaks** | Display consecutive days without red meat and without white meat, days since last intake, and all-time personal records. | ✅ Done |
 | **Step 3.6** | **Fish Category (`FISH`)** | Add fish as a dedicated category (customizable portions, ~5 kg CO2e/kg factor, charts, and streaks integration). | ⏳ To do |
-| **Step 3.7** | **String Externalization & English (i18n)** | Extract all UI strings into `res/values/strings.xml` (FR) and `res/values-en/strings.xml` (EN) with an in-app language switcher. | ⏳ To do |
+| **Step 3.7** | **String Externalization & English (i18n)** | Extract all UI strings into `res/values/strings.xml` (FR) and `res/values-en/strings.xml` (EN) with an in-app language switcher. | ✅ Done |
 
 ---
 

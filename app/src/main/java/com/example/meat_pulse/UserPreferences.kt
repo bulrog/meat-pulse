@@ -21,7 +21,10 @@ data class UserPreferences(
 
     // Son de notification personnalisé (yumyum)
     val customSoundEnabled: Boolean = true,
-    val notificationVolume: Float = 1.0f
+    val notificationVolume: Float = 1.0f,
+
+    // Langue ("system", "fr", "en")
+    val appLanguage: String = "system"
 )
 
 object PreferencesManager {
@@ -41,6 +44,7 @@ object PreferencesManager {
     private const val KEY_IMPUTE_MISSING = "impute_missing_meals"
     private const val KEY_CUSTOM_SOUND = "custom_sound_enabled"
     private const val KEY_NOTIFICATION_VOLUME = "notification_volume"
+    private const val KEY_APP_LANGUAGE = "app_language"
 
     private fun getPrefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -60,7 +64,8 @@ object PreferencesManager {
 
             imputeMissingMeals = p.getBoolean(KEY_IMPUTE_MISSING, false),
             customSoundEnabled = p.getBoolean(KEY_CUSTOM_SOUND, true),
-            notificationVolume = p.getFloat(KEY_NOTIFICATION_VOLUME, 1.0f)
+            notificationVolume = p.getFloat(KEY_NOTIFICATION_VOLUME, 1.0f),
+            appLanguage = p.getString(KEY_APP_LANGUAGE, "system") ?: "system"
         )
     }
 
@@ -79,6 +84,7 @@ object PreferencesManager {
             putBoolean(KEY_IMPUTE_MISSING, prefs.imputeMissingMeals)
             putBoolean(KEY_CUSTOM_SOUND, prefs.customSoundEnabled)
             putFloat(KEY_NOTIFICATION_VOLUME, prefs.notificationVolume)
+            putString(KEY_APP_LANGUAGE, prefs.appLanguage)
             apply()
         }
     }

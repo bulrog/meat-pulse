@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.YearMonth
@@ -62,42 +63,51 @@ fun AnalyticsScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("🔥 Séries sans viande", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.streaks_title), style = MaterialTheme.typography.titleMedium)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("🥩 Sans rouge", style = MaterialTheme.typography.labelMedium)
-                        Text("${redStreak.currentDays} j", style = MaterialTheme.typography.titleLarge)
-                        Text("Record : ${redStreak.maxDays} j", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.streak_no_red), style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.streak_days_short, redStreak.currentDays), style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.streak_record, redStreak.maxDays), style = MaterialTheme.typography.bodySmall)
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("🍗 Sans blanche/poisson", style = MaterialTheme.typography.labelMedium)
-                        Text("${whiteStreak.currentDays} j", style = MaterialTheme.typography.titleLarge)
-                        Text("Record : ${whiteStreak.maxDays} j", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.streak_no_white), style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.streak_days_short, whiteStreak.currentDays), style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.streak_record, whiteStreak.maxDays), style = MaterialTheme.typography.bodySmall)
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("🥗 Sans viande", style = MaterialTheme.typography.labelMedium)
-                        Text("${noMeatStreak.currentDays} j", style = MaterialTheme.typography.titleLarge)
-                        Text("Record : ${noMeatStreak.maxDays} j", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.streak_no_meat), style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.streak_days_short, noMeatStreak.currentDays), style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.streak_record, noMeatStreak.maxDays), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
         }
 
         // Mode selector
-        Text("Période d'analyse", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.analysis_period), style = MaterialTheme.typography.titleSmall)
+        val modeLabels = mapOf(
+            TrendViewMode.LAST_7_DAYS to stringResource(R.string.mode_7d),
+            TrendViewMode.LAST_30_DAYS to stringResource(R.string.mode_30d),
+            TrendViewMode.FULL_YEAR to stringResource(R.string.mode_year)
+        )
         SingleChoiceSegmentedControl(
-            options = TrendViewMode.values().map { it to it.label },
+            options = TrendViewMode.values().map { it to (modeLabels[it] ?: it.label) },
             selected = selectedMode,
             onSelected = { selectedMode = it }
         )
 
         // Metric selector
-        Text("Métrique affichée", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.metric_displayed), style = MaterialTheme.typography.titleSmall)
+        val metricLabels = mapOf(
+            TrendMetric.GRAMS to stringResource(R.string.metric_grams),
+            TrendMetric.CO2 to stringResource(R.string.metric_co2)
+        )
         SingleChoiceSegmentedControl(
-            options = TrendMetric.values().map { it to it.label },
+            options = TrendMetric.values().map { it to (metricLabels[it] ?: it.label) },
             selected = selectedMetric,
             onSelected = { selectedMetric = it }
         )
@@ -108,7 +118,7 @@ fun AnalyticsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "ℹ️ Imputation active : les repas manquants sont automatiquement complétés avec votre moyenne des 30 derniers jours.",
+                    text = stringResource(R.string.imputation_banner),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                     modifier = Modifier.padding(12.dp)
@@ -126,7 +136,7 @@ fun AnalyticsScreen(
                     meals.filter { it.dateEpochDay >= startEpoch }
                 }
                 SummaryAndDailyChart(
-                    title = "Total sur les ${selectedMode.label}",
+                    title = stringResource(R.string.total_over_period, modeLabels[selectedMode] ?: selectedMode.label),
                     allMeals = meals,
                     periodMeals = periodMeals,
                     viewModel = viewModel,
@@ -532,10 +542,10 @@ fun MealTypeDistributionCard(meals: List<MealEntry>) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Répartition des repas renseignés", style = MaterialTheme.typography.titleMedium)
-            Text("🥩 Viande rouge : $redCount repas")
-            Text("🍗 Viande blanche / Poisson : $whiteCount repas")
-            Text("🥗 Sans viande : $noneCount repas")
+            Text(stringResource(R.string.distribution_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.dist_red, redCount))
+            Text(stringResource(R.string.dist_white, whiteCount))
+            Text(stringResource(R.string.dist_none, noneCount))
         }
     }
 }
