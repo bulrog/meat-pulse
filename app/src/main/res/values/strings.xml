@@ -131,4 +131,14 @@
     <string name="import_error">Erreur d\'import : %1$s</string>
     <string name="settings_saved">Réglages enregistrés !</string>
     <string name="defaults_restored">Valeurs par défaut restaurées.</string>
+
+    <!-- Help Dialogs -->
+    <string name="help_white_portions_title">Portions de viande blanche / poisson</string>
+    <string name="help_white_portions_desc">Les repères nutritionnels de santé publique estiment généralement une portion adulte standard à ~100-125g (un filet de poulet, une escalope de porc ou un filet de poisson). Une portion réduite équivaut à ~70g, tandis qu\'une grande portion avoisine 180-200g.</string>
+    <string name="help_white_co2_title">Empreinte CO2e (viande blanche / poisson)</string>
+    <string name="help_white_co2_desc">La volaille et le poisson émettent en moyenne 5 à 7 kg CO2e par kilo consommé, et le porc autour de 6 à 8 kg CO2e/kg. La moyenne standard retenue par défaut est de 6.0 kg CO2e/kg.</string>
+    <string name="help_red_portions_title">Tailles des portions de viande rouge</string>
+    <string name="help_red_portions_desc">Les recommandations de santé publique conseillent de limiter la viande rouge à 500g par semaine (soit 3-4 portions de 120-150g). Une portion moyenne de steak haché ou pavé est de 125g, une petite part de ~70-80g et une entrecôte de ~200-250g.</string>
+    <string name="help_red_co2_title">Empreinte CO2e de la viande rouge</string>
+    <string name="help_red_co2_desc">En raison de la fermentation entérique des ruminants (méthane) et des besoins fourragers, le bœuf génère entre 25 et 35 kg CO2e par kilo de viande. La valeur moyenne retenue par l\'ADEME est de ~27.0 kg CO2e/kg.</string>
 </resources>

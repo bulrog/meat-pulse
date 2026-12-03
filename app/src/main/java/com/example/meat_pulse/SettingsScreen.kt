@@ -136,7 +136,7 @@ fun SettingsScreen(
             },
             confirmButton = {
                 Button(onClick = { helpDialogInfo = null }) {
-                    Text("Compris")
+                    Text(stringResource(R.string.understood))
                 }
             }
         )
@@ -146,9 +146,9 @@ fun SettingsScreen(
     pendingImportUri?.let { uri ->
         AlertDialog(
             onDismissRequest = { pendingImportUri = null },
-            title = { Text("Confirmer l'import") },
+            title = { Text(stringResource(R.string.import_confirm_title)) },
             text = {
-                Text("Les repas existants ayant la même date et le même moment (Midi/Soir) seront remplacés par ceux du fichier importé. Continuer ?")
+                Text(stringResource(R.string.import_confirm_msg))
             },
             confirmButton = {
                 Button(onClick = {
@@ -156,18 +156,18 @@ fun SettingsScreen(
                     pendingImportUri = null
                     viewModel.importJournalFromUri(targetUri) { count, error ->
                         snackbarMessage = if (error == null) {
-                            "$count repas importés (doublons remplacés) !"
+                            context.getString(R.string.import_success, count)
                         } else {
-                            "Erreur d'import : $error"
+                            context.getString(R.string.import_error, error)
                         }
                     }
                 }) {
-                    Text("Écraser et importer")
+                    Text(stringResource(R.string.import_confirm_btn))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingImportUri = null }) {
-                    Text("Annuler")
+                    Text(stringResource(R.string.cancel))
                 }
             }
         )
@@ -211,9 +211,9 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Rappels quotidiens", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.daily_reminders), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Recevoir une notification à 12h00 et 20h00",
+                                stringResource(R.string.daily_reminders_desc),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.outline
                             )
@@ -235,12 +235,12 @@ fun SettingsScreen(
                                     remindersEnabled = true
                                     prefs.edit().putBoolean("reminders_enabled", true).apply()
                                     ReminderWorker.scheduleAllReminders(context, lunchHour = 12, dinnerHour = 20)
-                                    snackbarMessage = "Rappels activés pour 12h00 et 20h00 !"
+                                    snackbarMessage = context.getString(R.string.reminders_enabled_msg)
                                 } else {
                                     remindersEnabled = false
                                     prefs.edit().putBoolean("reminders_enabled", false).apply()
                                     ReminderWorker.cancelAllReminders(context)
-                                    snackbarMessage = "Rappels désactivés."
+                                    snackbarMessage = context.getString(R.string.reminders_disabled_msg)
                                 }
                             }
                         )
@@ -255,9 +255,9 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Son personnalisé (Yum Yum)", style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.custom_sound), style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "Joue le son 'Yum Yum' lors de la notification",
+                                stringResource(R.string.custom_sound_desc),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.outline
                             )
@@ -267,7 +267,7 @@ fun SettingsScreen(
                             onCheckedChange = { enabled ->
                                 customSound = enabled
                                 viewModel.updatePreferences(userPrefs.copy(customSoundEnabled = enabled))
-                                snackbarMessage = if (enabled) "Son Yum Yum activé !" else "Son standard rétabli."
+                                snackbarMessage = context.getString(if (enabled) R.string.sound_enabled_msg else R.string.sound_disabled_msg)
                             }
                         )
                     }
@@ -275,7 +275,7 @@ fun SettingsScreen(
                     if (customSound) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Text(
-                                text = "Volume du son : ${(notificationVolume * 100).toInt()}%",
+                                text = stringResource(R.string.sound_volume_label, (notificationVolume * 100).toInt()),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -304,11 +304,11 @@ fun SettingsScreen(
                                 }
                             }
                             ReminderWorker.triggerTestNotification(context)
-                            snackbarMessage = "Notification de test envoyée (délai: 2s)..."
+                            snackbarMessage = context.getString(R.string.test_notification_sent)
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("🔔 Tester la notification maintenant")
+                        Text(stringResource(R.string.test_notification))
                     }
 
                     // Crédit de l'auteur du son
@@ -323,7 +323,7 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "🎵 Son par Larakaa sur Freesound (Licence CC)",
+                            text = stringResource(R.string.sound_credit),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -332,7 +332,7 @@ fun SettingsScreen(
             }
 
             // Section 2: Viande Blanche / Poisson
-            Text("🍗🐟 Viande Blanche / Poisson", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.section_white_meat), style = MaterialTheme.typography.titleMedium)
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -343,12 +343,12 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Portions en grammes", style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(R.string.portions_grams_label), style = MaterialTheme.typography.labelLarge)
                         IconButton(
                             onClick = {
                                 helpDialogInfo = HelpDialogInfo(
-                                    title = "Portions de viande blanche / poisson",
-                                    explanation = "Les repères nutritionnels de santé publique estiment généralement une portion adulte standard à ~100-125g (un filet de poulet, une escalope de porc ou un filet de poisson). Une portion réduite équivaut à ~70g, tandis qu'une grande portion avoisine 180-200g.",
+                                    title = context.getString(R.string.help_white_portions_title),
+                                    explanation = context.getString(R.string.help_white_portions_desc),
                                     sourceName = "Manger Bouger (Santé Publique France)",
                                     sourceUrl = "https://www.mangerbouger.fr"
                                 )
@@ -363,21 +363,21 @@ fun SettingsScreen(
                         OutlinedTextField(
                             value = whiteSmall,
                             onValueChange = { whiteSmall = it },
-                            label = { Text("Petite (g)") },
+                            label = { Text(stringResource(R.string.portion_small_g)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
                             value = whiteMedium,
                             onValueChange = { whiteMedium = it },
-                            label = { Text("Moyenne (g)") },
+                            label = { Text(stringResource(R.string.portion_medium_g)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
                             value = whiteLarge,
                             onValueChange = { whiteLarge = it },
-                            label = { Text("Grande (g)") },
+                            label = { Text(stringResource(R.string.portion_large_g)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f)
                         )
@@ -390,12 +390,12 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Facteur d'émission", style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(R.string.emission_factor_label), style = MaterialTheme.typography.labelLarge)
                         IconButton(
                             onClick = {
                                 helpDialogInfo = HelpDialogInfo(
-                                    title = "Empreinte CO2e (viande blanche / poisson)",
-                                    explanation = "La volaille et le poisson émettent en moyenne 5 à 7 kg CO2e par kilo consommé, et le porc autour de 6 à 8 kg CO2e/kg. La moyenne standard retenue par défaut est de 6.0 kg CO2e/kg.",
+                                    title = context.getString(R.string.help_white_co2_title),
+                                    explanation = context.getString(R.string.help_white_co2_desc),
                                     sourceName = "Base Agribalyse / ADEME",
                                     sourceUrl = "https://agribalyse.ademe.fr"
                                 )
@@ -409,7 +409,7 @@ fun SettingsScreen(
                     OutlinedTextField(
                         value = whiteCo2,
                         onValueChange = { whiteCo2 = it },
-                        label = { Text("Facteur d'émission (kg CO2e / kg)") },
+                        label = { Text(stringResource(R.string.emission_factor_field)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -417,7 +417,7 @@ fun SettingsScreen(
             }
 
             // Section 3: Viande Rouge
-            Text("🥩 Viande Rouge (bœuf, agneau)", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.section_red_meat), style = MaterialTheme.typography.titleMedium)
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -428,12 +428,12 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Portions en grammes", style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(R.string.portions_grams_label), style = MaterialTheme.typography.labelLarge)
                         IconButton(
                             onClick = {
                                 helpDialogInfo = HelpDialogInfo(
-                                    title = "Tailles des portions de viande rouge",
-                                    explanation = "Les recommandations de santé publique conseillent de limiter la viande rouge à 500g par semaine (soit 3-4 portions de 120-150g). Une portion moyenne de steak haché ou pavé est de 125g, une petite part de ~70-80g et une entrecôte de ~200-250g.",
+                                    title = context.getString(R.string.help_red_portions_title),
+                                    explanation = context.getString(R.string.help_red_portions_desc),
                                     sourceName = "Santé Publique France",
                                     sourceUrl = "https://www.santepubliquefrance.fr"
                                 )
@@ -448,21 +448,21 @@ fun SettingsScreen(
                         OutlinedTextField(
                             value = redSmall,
                             onValueChange = { redSmall = it },
-                            label = { Text("Petite (g)") },
+                            label = { Text(stringResource(R.string.portion_small_g)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
                             value = redMedium,
                             onValueChange = { redMedium = it },
-                            label = { Text("Moyenne (g)") },
+                            label = { Text(stringResource(R.string.portion_medium_g)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
                             value = redLarge,
                             onValueChange = { redLarge = it },
-                            label = { Text("Grande (g)") },
+                            label = { Text(stringResource(R.string.portion_large_g)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f)
                         )
@@ -475,12 +475,12 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Facteur d'émission", style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(R.string.emission_factor_label), style = MaterialTheme.typography.labelLarge)
                         IconButton(
                             onClick = {
                                 helpDialogInfo = HelpDialogInfo(
-                                    title = "Empreinte CO2e de la viande rouge",
-                                    explanation = "En raison de la fermentation entérique des ruminants (méthane) et des besoins fourragers, le bœuf génère entre 25 et 35 kg CO2e par kilo de viande (voire jusqu'à 60-100 kg selon le mode d'élevage). La valeur moyenne française retenue par l'ADEME est de ~27.0 kg CO2e/kg.",
+                                    title = context.getString(R.string.help_red_co2_title),
+                                    explanation = context.getString(R.string.help_red_co2_desc),
                                     sourceName = "Our World in Data / Poore & Nemecek",
                                     sourceUrl = "https://ourworldindata.org"
                                 )
@@ -494,7 +494,7 @@ fun SettingsScreen(
                     OutlinedTextField(
                         value = redCo2,
                         onValueChange = { redCo2 = it },
-                        label = { Text("Facteur d'émission (kg CO2e / kg)") },
+                        label = { Text(stringResource(R.string.emission_factor_field)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth()
                     )

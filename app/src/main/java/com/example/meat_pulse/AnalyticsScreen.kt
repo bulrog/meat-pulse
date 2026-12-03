@@ -228,17 +228,17 @@ fun SummaryAndDailyChart(
             Text(title, style = MaterialTheme.typography.labelMedium)
             Spacer(modifier = Modifier.height(4.dp))
             val mainText = if (selectedMetric == TrendMetric.GRAMS) {
-                "${totalValue.toInt()} g de viande"
+                stringResource(R.string.total_grams_text, totalValue.toInt())
             } else {
-                "${String.format(Locale.getDefault(), "%.2f", totalValue)} kg CO2e"
+                stringResource(R.string.total_co2_text, String.format(Locale.getDefault(), "%.2f", totalValue))
             }
             Text(mainText, style = MaterialTheme.typography.headlineMedium)
-            val avgText = if (selectedMetric == TrendMetric.GRAMS) {
-                "${(totalValue / daysCount).toInt()} g / jour"
+            val avgPerDayStr = if (selectedMetric == TrendMetric.GRAMS) {
+                "${(totalValue / daysCount).toInt()} g"
             } else {
-                "${String.format(Locale.getDefault(), "%.2f", totalValue / daysCount)} kg CO2e / jour"
+                "${String.format(Locale.getDefault(), "%.2f", totalValue / daysCount)} kg CO2e"
             }
-            Text("Moyenne : $avgText", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.avg_per_day, avgPerDayStr), style = MaterialTheme.typography.bodyMedium)
         }
     }
 
@@ -247,7 +247,7 @@ fun SummaryAndDailyChart(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Évolution quotidienne (${selectedMetric.unit})", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.daily_evolution, selectedMetric.unit), style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(12.dp))
 
             DailyBarChart(
@@ -270,7 +270,7 @@ fun SummaryAndDailyChart(
     selectedDayIndex?.let { index ->
         val selectedDate = startDate.plusDays(index.toLong())
         val dayMeals = periodMeals.filter { it.dateEpochDay == selectedDate.toEpochDay() }
-        val dayFormatter = remember { DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH) }
+        val dayFormatter = remember { DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.getDefault()) }
 
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
@@ -278,13 +278,13 @@ fun SummaryAndDailyChart(
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Repas du ${selectedDate.format(dayFormatter)}",
+                    text = stringResource(R.string.meals_of_day, selectedDate.format(dayFormatter)),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer
                 )
                 if (dayMeals.isEmpty()) {
                     Text(
-                        text = "Aucun repas renseigné pour ce jour.",
+                        text = stringResource(R.string.no_meals_for_day),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
                     )
@@ -293,13 +293,13 @@ fun SummaryAndDailyChart(
                         val grams = viewModel.getMealGrams(meal).toInt()
                         val co2 = String.format(Locale.getDefault(), "%.2f", viewModel.getMealCo2(meal))
                         val desc = if (meal.meatType == MeatType.NONE) {
-                            "Sans viande"
+                            stringResource(R.string.no_meat_meal)
                         } else {
-                            "${meal.meatType.label.substringBefore(" ")} (${meal.portion.label.substringBefore(" ")})"
+                            "${stringResource(meal.meatType.labelRes)} (${stringResource(meal.portion.labelRes)})"
                         }
                         val noteSuffix = if (meal.note.isNotBlank()) " — \"${meal.note}\"" else ""
                         Text(
-                            text = "• ${meal.mealPeriod.label} : $desc • ${grams}g ($co2 kg CO2e)$noteSuffix",
+                            text = "• ${stringResource(meal.mealPeriod.labelRes)} : $desc • ${grams}g ($co2 kg CO2e)$noteSuffix",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
@@ -354,7 +354,7 @@ fun YearOverviewSection(
         }
 
         val value = if (selectedMetric == TrendMetric.GRAMS) mGrams.toFloat() else mCo2.toFloat()
-        Triple(ym, ym.month.getDisplayName(TextStyle.SHORT, Locale.FRENCH), value)
+        Triple(ym, ym.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()), value)
     }
 
     val totalYearValue = monthlyData.sumOf { it.third.toDouble() }
@@ -364,20 +364,20 @@ fun YearOverviewSection(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Bilan de l'année $year", style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.year_summary_title, year), style = MaterialTheme.typography.labelMedium)
             Spacer(modifier = Modifier.height(4.dp))
             val mainText = if (selectedMetric == TrendMetric.GRAMS) {
-                "${totalYearValue.toInt()} g de viande"
+                stringResource(R.string.total_grams_text, totalYearValue.toInt())
             } else {
-                "${String.format(Locale.getDefault(), "%.2f", totalYearValue)} kg CO2e"
+                stringResource(R.string.total_co2_text, String.format(Locale.getDefault(), "%.2f", totalYearValue))
             }
             Text(mainText, style = MaterialTheme.typography.headlineMedium)
-            val avgMonthText = if (selectedMetric == TrendMetric.GRAMS) {
-                "${(totalYearValue / 12.0).toInt()} g / mois en moyenne"
+            val avgMonthStr = if (selectedMetric == TrendMetric.GRAMS) {
+                "${(totalYearValue / 12.0).toInt()} g"
             } else {
-                "${String.format(Locale.getDefault(), "%.2f", totalYearValue / 12.0)} kg CO2e / mois en moyenne"
+                "${String.format(Locale.getDefault(), "%.2f", totalYearValue / 12.0)} kg CO2e"
             }
-            Text(avgMonthText, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.avg_per_month, avgMonthStr), style = MaterialTheme.typography.bodyMedium)
         }
     }
 
@@ -387,7 +387,7 @@ fun YearOverviewSection(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                "Moyennes mensuelles en $year (touchez un mois)",
+                stringResource(R.string.monthly_averages_title, year),
                 style = MaterialTheme.typography.titleMedium
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -408,7 +408,7 @@ fun YearOverviewSection(
         }
     }
 
-    val monthName = selectedMonth.month.getDisplayName(TextStyle.FULL, Locale.FRENCH).replaceFirstChar { it.uppercase() }
+    val monthName = selectedMonth.month.getDisplayName(TextStyle.FULL, Locale.getDefault()).replaceFirstChar { it.uppercase() }
     val monthMeals = remember(yearMeals, selectedMonth) {
         yearMeals.filter {
             val d = LocalDate.ofEpochDay(it.dateEpochDay)
@@ -417,7 +417,7 @@ fun YearOverviewSection(
     }
 
     SummaryAndDailyChart(
-        title = "Détail de $monthName ${selectedMonth.year}",
+        title = stringResource(R.string.month_detail_title, monthName, selectedMonth.year),
         allMeals = allMeals,
         periodMeals = monthMeals,
         viewModel = viewModel,
