@@ -40,7 +40,7 @@ Transitioning towards more sustainable or balanced eating habits starts with awa
 
 ## 🗺️ Roadmap & Progress
 
-### Phase 1: MVP Initial (Terminé)
+### Phase 1: Initial MVP (Completed)
 
 | Step | Description | Status |
 | :--- | :--- | :---: |
@@ -52,31 +52,31 @@ Transitioning towards more sustainable or balanced eating habits starts with awa
 
 ---
 
-### Phase 2: Améliorations UX & Personnalisation (Terminé)
+### Phase 2: UX Improvements & Customization (Completed)
 
-| Étape | Titre | Description détaillée | Statut |
+| Step | Title | Description | Status |
 | :--- | :--- | :--- | :---: |
-| **Étape 2.1** | **Correction de l'ordre antichronologique** | Inverser l'ordre des repas pour une même journée dans l'historique : afficher le repas du soir au-dessus du repas du midi (ordre strictement antichronologique). | ✅ Done |
-| **Étape 2.2** | **Détection des repas manquants (Cartes rouges)** | Dans l'historique, identifier les repas non renseignés (midi ou soir) pour chaque jour passé et afficher une carte d'alerte rouge avec action rapide pour saisir le repas manquant. | ✅ Done |
-| **Étape 2.3** | **Menu Réglages complet (Icône engrenage)** | Remplacer l'icône et l'intitulé "Rappels" (⏰) de la barre inférieure par un menu "Réglages" (⚙️). Y intégrer la gestion des alarmes existante et préparer les sections de configuration. | ✅ Done |
-| **Étape 2.4** | **Personnalisation des portions & facteurs CO2e** | Permettre à l'utilisateur de configurer les poids (g) pour petite/moyenne/grande portion et les ratios d'émissions (kg CO2e/kg) pour viande blanche et rouge, avec persistance dans les préférences. | ✅ Done |
-| **Étape 2.5** | **Infobulles explicatives & liens sources** | Ajouter une icône d'aide (?) à côté de chaque réglage ouvrant une boîte de dialogue explicative détaillant l'origine du calcul avec un lien cliquable vers la source web officielle. | ✅ Done |
-| **Étape 2.6** | **Option d'imputation par la moyenne mensuelle** | Ajouter une option dans les réglages permettant, pour les repas oubliés/non saisis, d'appliquer automatiquement la moyenne observée sur les 30 derniers jours pour les calculs de tendances, modifiable ultérieurement. | ✅ Done |
-| **Étape 2.7** | **Son de notification personnalisé ("Yum Yum")** | Ajout du son de notification personnalisé `yumyum.mp3`, option d'activation/désactivation dans les réglages, bouton test immédiat et attribution à l'auteur (Larakaa sur Freesound). | ✅ Done |
+| **Step 2.1** | **Reverse-Chronological Order Fix** | Display dinner above lunch for the same day in the history feed (strict reverse-chronological order). | ✅ Done |
+| **Step 2.2** | **Missing Meal Detection (Red Cards)** | Detect unlogged meals (lunch or dinner) for past days in history and display a red alert card with a quick-fill action. | ✅ Done |
+| **Step 2.3** | **Full Settings Menu (Gear Icon)** | Replace the "Reminders" (⏰) bottom bar tab with a "Settings" (⚙️) tab housing alarms and configuration sections. | ✅ Done |
+| **Step 2.4** | **Custom Portions & CO2e Factors** | Allow users to configure weights (g) for small/medium/large portions and CO2e ratios (kg CO2e/kg) for white and red meat. | ✅ Done |
+| **Step 2.5** | **Help Tooltips & Source Links** | Add a help icon (?) next to each setting opening an explanatory dialog with a clickable link to the official source. | ✅ Done |
+| **Step 2.6** | **Monthly Average Imputation** | Option in settings to automatically fill forgotten/unlogged meals with the 30-day rolling average in trend calculations. | ✅ Done |
+| **Step 2.7** | **Custom Notification Sound ("Yum Yum")** | Added custom `yumyum.mp3` notification sound, enable/disable toggle, instant test button, and author attribution (Larakaa on Freesound). | ✅ Done |
 
 ---
 
-### Phase 3: Nouvelles fonctionnalités & Internationalisation (Planifié)
+### Phase 3: New Features & Internationalization (In Progress)
 
-| Étape | Titre | Description détaillée | Statut |
+| Step | Title | Description | Status |
 | :--- | :--- | :--- | :---: |
-| **Étape 3.1** | **Volume des notifications réglable** | Ajouter un curseur de volume dans les réglages pour ajuster le volume du son de notification (ou utiliser le flux alarme/média/amplification logicielle si le canal système est trop bas). | ⏳ À faire |
-| **Étape 3.2** | **Axes et unités sur les graphiques** | Afficher clairement les axes et unités sur les graphiques de tendance : valeurs en Y (`g` ou `kg CO2e` avec repères min/max/intermédiaires) et dates/jours en X. | ⏳ À faire |
-| **Étape 3.3** | **Détail du jour au clic sur une barre** | Sur le graphique journalier, permettre de toucher une barre pour sélectionner ce jour précis et afficher en dessous la liste des repas saisis pour cette journée. | ⏳ À faire |
-| **Étape 3.4** | **Export & Import du journal (JSON/CSV)** | Ajouter dans les réglages la possibilité d'exporter tout l'historique vers un fichier (partageable vers PC/autre téléphone) et de réimporter un fichier existant. | ⏳ À faire |
-| **Étape 3.5** | **Streaks (séries sans viande)** | Afficher les séries de jours consécutifs sans viande rouge et sans viande blanche : nombre de jours actuels depuis la dernière consommation et record maximum atteint. | ⏳ À faire |
-| **Étape 3.6** | **Catégorie Poisson (`FISH`)** | Ajouter le poisson comme catégorie dédiée (portions personnalisables, facteur CO2e ~5 kg/kg, couleurs/icônes, prise en compte dans les graphiques et streaks). | ⏳ À faire |
-| **Étape 3.7** | **Externalisation des textes & Anglais (i18n)** | Extraire tous les textes de l'application dans `res/values/strings.xml` (FR) et `res/values-en/strings.xml` (EN), avec un sélecteur de langue dans les réglages. | ⏳ À faire |
+| **Step 3.1** | **Adjustable Notification Volume** | Add a volume slider in settings to control the custom notification sound volume directly from the app. | ✅ Done |
+| **Step 3.2** | **Chart Axes & Units** | Clearly display X and Y axes and units (`g` or `kg CO2e` with min/mid/max labels, and dates/days on X) on trend charts. | ⏳ To do |
+| **Step 3.3** | **Daily Bar Click Details** | Allow tapping any bar on the daily trend chart to select that day and display its logged meals below. | ⏳ To do |
+| **Step 3.4** | **Journal Export & Import (JSON/CSV)** | Export the full meal history to a shareable file (for PC or another phone) and import an existing backup file. | ⏳ To do |
+| **Step 3.5** | **Meat-Free Streaks** | Display consecutive days without red meat and without white meat, days since last intake, and all-time personal records. | ⏳ To do |
+| **Step 3.6** | **Fish Category (`FISH`)** | Add fish as a dedicated category (customizable portions, ~5 kg CO2e/kg factor, charts, and streaks integration). | ⏳ To do |
+| **Step 3.7** | **String Externalization & English (i18n)** | Extract all UI strings into `res/values/strings.xml` (FR) and `res/values-en/strings.xml` (EN) with an in-app language switcher. | ⏳ To do |
 
 ---
 

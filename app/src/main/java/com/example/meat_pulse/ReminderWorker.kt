@@ -7,6 +7,8 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -35,15 +37,10 @@ class ReminderWorker(
     private fun showNotification(periodName: String) {
         val userPrefs = PreferencesManager.loadPreferences(context)
         val customSound = userPrefs.customSoundEnabled
+        val volume = userPrefs.notificationVolume.coerceIn(0f, 3f)
 
-        val channelId = if (customSound) "meal_reminders_yumyum_channel_v2" else "meal_reminders_default_channel_v2"
+        val channelId = if (customSound) "meal_reminders_yumyum_silent_v3" else "meal_reminders_default_channel_v2"
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-        val soundUri: Uri? = if (customSound) {
-            Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/yumyum")
-        } else {
-            null
-        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channelName = if (customSound) "Rappels de repas (Son YumYum)" else "Rappels de repas (Son standard)"
@@ -53,12 +50,9 @@ class ReminderWorker(
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "Notifications pour enregistrer les repas du midi et du soir"
-                if (customSound && soundUri != null) {
-                    val audioAttributes = AudioAttributes.Builder()
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                        .build()
-                    setSound(soundUri, audioAttributes)
+                if (customSound) {
+                    // Son géré par MediaPlayer pour respecter le curseur de volume de l'app
+                    setSound(null, null)
                 }
             }
             notificationManager.createNotificationChannel(channel)
@@ -82,11 +76,52 @@ class ReminderWorker(
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
 
-        if (customSound && soundUri != null) {
-            notificationBuilder.setSound(soundUri)
+        if (customSound) {
+            notificationBuilder.setSilent(true)
+            playCustomSound(volume)
         }
 
         notificationManager.notify(if (periodName.contains("test", true)) (100..999).random() else if (periodName.contains("midi", true)) 101 else 102, notificationBuilder.build())
+    }
+
+    private fun playCustomSound(volume: Float) {
+        if (volume <= 0f) return
+        try {
+            val soundUri = Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/yumyum")
+            var enhancer: LoudnessEnhancer? = null
+            val mediaPlayer = MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .build()
+                )
+                setDataSource(context, soundUri)
+                val playerVol = volume.coerceAtMost(1f)
+                setVolume(playerVol, playerVol)
+                prepare()
+                if (volume > 1f) {
+                    // Boost logiciel jusqu'à +20 dB (2000 mB) pour 300%
+                    val gainMb = ((volume - 1f) * 1000f).toInt().coerceIn(0, 2000)
+                    enhancer = LoudnessEnhancer(audioSessionId).apply {
+                        setTargetGain(gainMb)
+                        enabled = true
+                    }
+                }
+                setOnCompletionListener {
+                    enhancer?.release()
+                    it.release()
+                }
+                setOnErrorListener { mp, _, _ ->
+                    enhancer?.release()
+                    mp.release()
+                    true
+                }
+                start()
+            }
+        } catch (_: Exception) {
+            // Ignorer si la lecture audio échoue
+        }
     }
 
     companion object {

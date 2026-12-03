@@ -57,6 +57,7 @@ fun SettingsScreen(
 
     var imputeMissing by remember(userPrefs) { mutableStateOf(userPrefs.imputeMissingMeals) }
     var customSound by remember(userPrefs) { mutableStateOf(userPrefs.customSoundEnabled) }
+    var notificationVolume by remember(userPrefs) { mutableFloatStateOf(userPrefs.notificationVolume) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -196,6 +197,24 @@ fun SettingsScreen(
                                 snackbarMessage = if (enabled) "Son Yum Yum activé !" else "Son standard rétabli."
                             }
                         )
+                    }
+
+                    if (customSound) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = "Volume du son : ${(notificationVolume * 100).toInt()}%",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Slider(
+                                value = notificationVolume,
+                                onValueChange = { notificationVolume = it },
+                                onValueChangeFinished = {
+                                    viewModel.updatePreferences(userPrefs.copy(notificationVolume = notificationVolume))
+                                },
+                                valueRange = 0f..3f
+                            )
+                        }
                     }
 
                     // Bouton tester la notification immédiatement
@@ -467,7 +486,8 @@ fun SettingsScreen(
                             redCo2PerKg = redCo2.toFloatOrNull() ?: 27.0f,
 
                             imputeMissingMeals = imputeMissing,
-                            customSoundEnabled = customSound
+                            customSoundEnabled = customSound,
+                            notificationVolume = notificationVolume
                         )
                         viewModel.updatePreferences(updated)
                         snackbarMessage = "Réglages enregistrés !"
