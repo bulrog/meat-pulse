@@ -174,6 +174,7 @@ fun SummaryAndDailyChart(
     }
 
     val totalValue = dailyValues.sumOf { it.second.toDouble() }
+    var selectedDayIndex by remember(startDate, daysCount) { mutableStateOf<Int?>(null) }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
@@ -207,11 +208,60 @@ fun SummaryAndDailyChart(
 
             DailyBarChart(
                 data = dailyValues,
+                unitLabel = if (selectedMetric == TrendMetric.GRAMS) "g" else "kg",
+                isDecimal = selectedMetric == TrendMetric.CO2,
+                selectedIndex = selectedDayIndex,
+                onBarClick = { idx -> selectedDayIndex = if (selectedDayIndex == idx) null else idx },
                 primaryColor = MaterialTheme.colorScheme.primary,
+                selectedColor = MaterialTheme.colorScheme.tertiary,
+                axisColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(160.dp)
+                    .height(180.dp)
             )
+        }
+    }
+
+    // Détail des repas pour le jour sélectionné
+    selectedDayIndex?.let { index ->
+        val selectedDate = startDate.plusDays(index.toLong())
+        val dayMeals = periodMeals.filter { it.dateEpochDay == selectedDate.toEpochDay() }
+        val dayFormatter = remember { DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH) }
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Repas du ${selectedDate.format(dayFormatter)}",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                if (dayMeals.isEmpty()) {
+                    Text(
+                        text = "Aucun repas renseigné pour ce jour.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                    )
+                } else {
+                    dayMeals.forEach { meal ->
+                        val grams = viewModel.getMealGrams(meal).toInt()
+                        val co2 = String.format(Locale.getDefault(), "%.2f", viewModel.getMealCo2(meal))
+                        val desc = if (meal.meatType == MeatType.NONE) {
+                            "Sans viande"
+                        } else {
+                            "${meal.meatType.label.substringBefore(" ")} (${meal.portion.label.substringBefore(" ")})"
+                        }
+                        val noteSuffix = if (meal.note.isNotBlank()) " — \"${meal.note}\"" else ""
+                        Text(
+                            text = "• ${meal.mealPeriod.label} : $desc • ${grams}g ($co2 kg CO2e)$noteSuffix",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -300,13 +350,16 @@ fun YearOverviewSection(
 
             InteractiveBarChart(
                 items = monthlyData.map { it.second to it.third },
+                unitLabel = if (selectedMetric == TrendMetric.GRAMS) "g" else "kg",
+                isDecimal = selectedMetric == TrendMetric.CO2,
                 selectedIndex = selectedMonth.monthValue - 1,
                 onBarClick = { index -> onSelectMonth(YearMonth.of(year, index + 1)) },
                 primaryColor = MaterialTheme.colorScheme.primary,
                 selectedColor = MaterialTheme.colorScheme.tertiary,
+                axisColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(160.dp)
+                    .height(180.dp)
             )
         }
     }
@@ -332,56 +385,90 @@ fun YearOverviewSection(
     )
 }
 
+private fun formatAxisValue(value: Float, isDecimal: Boolean, unitLabel: String): String {
+    return if (isDecimal) {
+        "${String.format(Locale.getDefault(), "%.1f", value)} $unitLabel"
+    } else {
+        "${value.toInt()} $unitLabel"
+    }
+}
+
 @Composable
 fun InteractiveBarChart(
     items: List<Pair<String, Float>>,
+    unitLabel: String,
+    isDecimal: Boolean,
     selectedIndex: Int,
     onBarClick: (Int) -> Unit,
     primaryColor: Color,
     selectedColor: Color,
+    axisColor: Color,
     modifier: Modifier = Modifier
 ) {
     val maxValue = (items.maxOfOrNull { it.second } ?: 0f).coerceAtLeast(1f)
 
     Column(modifier = modifier) {
-        Canvas(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .pointerInput(items) {
-                    detectTapGestures { offset ->
-                        val count = items.size
-                        if (count > 0) {
-                            val slotWidth = size.width / count
-                            val clickedIndex = (offset.x / slotWidth).toInt().coerceIn(0, count - 1)
-                            onBarClick(clickedIndex)
+        Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            // Y-axis labels
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(end = 6.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.End
+            ) {
+                Text(formatAxisValue(maxValue, isDecimal, unitLabel), style = MaterialTheme.typography.labelSmall)
+                Text(formatAxisValue(maxValue / 2f, isDecimal, unitLabel), style = MaterialTheme.typography.labelSmall)
+                Text("0 $unitLabel", style = MaterialTheme.typography.labelSmall)
+            }
+
+            Canvas(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .pointerInput(items) {
+                        detectTapGestures { offset ->
+                            val count = items.size
+                            if (count > 0) {
+                                val slotWidth = size.width / count
+                                val clickedIndex = (offset.x / slotWidth).toInt().coerceIn(0, count - 1)
+                                onBarClick(clickedIndex)
+                            }
                         }
                     }
+            ) {
+                // Horizontal grid lines & axes
+                drawLine(axisColor, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = 1.dp.toPx())
+                drawLine(axisColor, Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), strokeWidth = 1.dp.toPx())
+                drawLine(axisColor, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = 1.5.dp.toPx())
+                drawLine(axisColor, Offset(0f, 0f), Offset(0f, size.height), strokeWidth = 1.5.dp.toPx())
+
+                val count = items.size
+                val spaceBetween = 4.dp.toPx()
+                val totalSpacing = spaceBetween * (count - 1)
+                val barWidth = (size.width - totalSpacing) / count
+
+                items.forEachIndexed { index, (_, value) ->
+                    val barHeight = (value / maxValue) * size.height
+                    val left = index * (barWidth + spaceBetween)
+                    val top = size.height - barHeight
+                    val color = if (index == selectedIndex) selectedColor else primaryColor
+
+                    drawRect(
+                        color = color,
+                        topLeft = Offset(left, top),
+                        size = Size(barWidth, barHeight)
+                    )
                 }
-        ) {
-            val count = items.size
-            val spaceBetween = 4.dp.toPx()
-            val totalSpacing = spaceBetween * (count - 1)
-            val barWidth = (size.width - totalSpacing) / count
-
-            items.forEachIndexed { index, (_, value) ->
-                val barHeight = (value / maxValue) * size.height
-                val left = index * (barWidth + spaceBetween)
-                val top = size.height - barHeight
-                val color = if (index == selectedIndex) selectedColor else primaryColor
-
-                drawRect(
-                    color = color,
-                    topLeft = Offset(left, top),
-                    size = Size(barWidth, barHeight)
-                )
             }
         }
 
         Spacer(modifier = Modifier.height(6.dp))
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 42.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             items.forEachIndexed { index, (label, _) ->
@@ -422,38 +509,85 @@ fun MealTypeDistributionCard(meals: List<MealEntry>) {
 @Composable
 fun DailyBarChart(
     data: List<Pair<String, Float>>,
+    unitLabel: String,
+    isDecimal: Boolean,
+    selectedIndex: Int?,
+    onBarClick: (Int) -> Unit,
     primaryColor: Color,
+    selectedColor: Color,
+    axisColor: Color,
     modifier: Modifier = Modifier
 ) {
     val maxValue = (data.maxOfOrNull { it.second } ?: 0f).coerceAtLeast(1f)
 
     Column(modifier = modifier) {
-        Canvas(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            val barCount = data.size
-            val spaceBetween = (if (barCount > 15) 1.5.dp else 4.dp).toPx()
-            val totalSpacing = spaceBetween * (barCount - 1)
-            val barWidth = (size.width - totalSpacing) / barCount
+        Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            // Y-axis labels
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(end = 6.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.End
+            ) {
+                Text(formatAxisValue(maxValue, isDecimal, unitLabel), style = MaterialTheme.typography.labelSmall)
+                Text(formatAxisValue(maxValue / 2f, isDecimal, unitLabel), style = MaterialTheme.typography.labelSmall)
+                Text("0 $unitLabel", style = MaterialTheme.typography.labelSmall)
+            }
 
-            data.forEachIndexed { index, (_, value) ->
-                val barHeight = (value / maxValue) * size.height
-                val left = index * (barWidth + spaceBetween)
-                val top = size.height - barHeight
+            Canvas(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .pointerInput(data) {
+                        detectTapGestures { offset ->
+                            val count = data.size
+                            if (count > 0) {
+                                val slotWidth = size.width / count
+                                val clickedIndex = (offset.x / slotWidth).toInt().coerceIn(0, count - 1)
+                                onBarClick(clickedIndex)
+                            }
+                        }
+                    }
+            ) {
+                // Horizontal grid lines & axes
+                drawLine(axisColor, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = 1.dp.toPx())
+                drawLine(axisColor, Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), strokeWidth = 1.dp.toPx())
+                drawLine(axisColor, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = 1.5.dp.toPx())
+                drawLine(axisColor, Offset(0f, 0f), Offset(0f, size.height), strokeWidth = 1.5.dp.toPx())
 
-                drawRect(
-                    color = primaryColor,
-                    topLeft = Offset(left, top),
-                    size = Size(barWidth, barHeight)
-                )
+                val barCount = data.size
+                val spaceBetween = (if (barCount > 15) 1.5.dp else 4.dp).toPx()
+                val totalSpacing = spaceBetween * (barCount - 1)
+                val barWidth = (size.width - totalSpacing) / barCount
+
+                data.forEachIndexed { index, (_, value) ->
+                    val barHeight = (value / maxValue) * size.height
+                    val left = index * (barWidth + spaceBetween)
+                    val top = size.height - barHeight
+                    val color = if (index == selectedIndex) selectedColor else primaryColor
+
+                    drawRect(
+                        color = color,
+                        topLeft = Offset(left, top),
+                        size = Size(barWidth, barHeight)
+                    )
+                }
             }
         }
 
         Spacer(modifier = Modifier.height(6.dp))
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 42.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(data.firstOrNull()?.first ?: "", style = MaterialTheme.typography.labelSmall)
+            if (data.size > 2) {
+                Text(data[data.size / 2].first, style = MaterialTheme.typography.labelSmall)
+            }
             Text(data.lastOrNull()?.first ?: "", style = MaterialTheme.typography.labelSmall)
         }
     }
