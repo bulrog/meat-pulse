@@ -19,14 +19,23 @@ interface MealDao {
     @Query("SELECT * FROM meals ORDER BY dateEpochDay DESC, CASE mealPeriod WHEN 'DINNER' THEN 2 WHEN 'LUNCH' THEN 1 ELSE 0 END DESC")
     fun getAllMeals(): Flow<List<MealEntry>>
 
+    @Query("SELECT * FROM meals ORDER BY dateEpochDay DESC")
+    suspend fun getAllMealsOnce(): List<MealEntry>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMeal(meal: MealEntry): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMeals(meals: List<MealEntry>): List<Long>
 
     @Update
     suspend fun updateMeal(meal: MealEntry): Int
 
     @Delete
     suspend fun deleteMeal(meal: MealEntry): Int
+
+    @Query("DELETE FROM meals WHERE dateEpochDay = :dateEpochDay AND mealPeriod = :mealPeriod")
+    suspend fun deleteMealBySlot(dateEpochDay: Long, mealPeriod: MealPeriod): Int
 }
 
 val MIGRATION_1_2 = object : Migration(1, 2) {

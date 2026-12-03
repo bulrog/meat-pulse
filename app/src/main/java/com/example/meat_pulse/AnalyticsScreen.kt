@@ -52,6 +52,40 @@ fun AnalyticsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Streaks sans viande
+        val redStreak = remember(meals, today) { viewModel.getStreakInfo(meals, MeatType.RED, today) }
+        val whiteStreak = remember(meals, today) { viewModel.getStreakInfo(meals, MeatType.WHITE, today) }
+        val noMeatStreak = remember(meals, today) { viewModel.getStreakInfo(meals, MeatType.NONE, today) }
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("🔥 Séries sans viande", style = MaterialTheme.typography.titleMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("🥩 Sans rouge", style = MaterialTheme.typography.labelMedium)
+                        Text("${redStreak.currentDays} j", style = MaterialTheme.typography.titleLarge)
+                        Text("Record : ${redStreak.maxDays} j", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("🍗 Sans blanche", style = MaterialTheme.typography.labelMedium)
+                        Text("${whiteStreak.currentDays} j", style = MaterialTheme.typography.titleLarge)
+                        Text("Record : ${whiteStreak.maxDays} j", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("🥗 Sans viande", style = MaterialTheme.typography.labelMedium)
+                        Text("${noMeatStreak.currentDays} j", style = MaterialTheme.typography.titleLarge)
+                        Text("Record : ${noMeatStreak.maxDays} j", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+
         // Mode selector
         Text("Période d'analyse", style = MaterialTheme.typography.titleSmall)
         SingleChoiceSegmentedControl(

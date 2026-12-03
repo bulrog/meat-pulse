@@ -44,6 +44,7 @@ fun SettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
 
     var helpDialogInfo by remember { mutableStateOf<HelpDialogInfo?>(null) }
+    var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
 
     var whiteSmall by remember(userPrefs) { mutableStateOf(userPrefs.whiteSmallGrams.toInt().toString()) }
     var whiteMedium by remember(userPrefs) { mutableStateOf(userPrefs.whiteMediumGrams.toInt().toString()) }
@@ -71,6 +72,28 @@ fun SettingsScreen(
             remindersEnabled = false
             prefs.edit().putBoolean("reminders_enabled", false).apply()
             snackbarMessage = "Permission de notification refusée."
+        }
+    }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        uri?.let {
+            viewModel.exportJournalToUri(it) { count, error ->
+                snackbarMessage = if (error == null) {
+                    "$count repas exportés avec succès !"
+                } else {
+                    "Erreur d'export : $error"
+                }
+            }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        uri?.let {
+            pendingImportUri = it
         }
     }
 
@@ -112,6 +135,37 @@ fun SettingsScreen(
             confirmButton = {
                 Button(onClick = { helpDialogInfo = null }) {
                     Text("Compris")
+                }
+            }
+        )
+    }
+
+    // Confirmation avant import (écrasement des doublons Midi/Soir)
+    pendingImportUri?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { pendingImportUri = null },
+            title = { Text("Confirmer l'import") },
+            text = {
+                Text("Les repas existants ayant la même date et le même moment (Midi/Soir) seront remplacés par ceux du fichier importé. Continuer ?")
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val targetUri = uri
+                    pendingImportUri = null
+                    viewModel.importJournalFromUri(targetUri) { count, error ->
+                        snackbarMessage = if (error == null) {
+                            "$count repas importés (doublons remplacés) !"
+                        } else {
+                            "Erreur d'import : $error"
+                        }
+                    }
+                }) {
+                    Text("Écraser et importer")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingImportUri = null }) {
+                    Text("Annuler")
                 }
             }
         )
@@ -452,6 +506,28 @@ fun SettingsScreen(
                             checked = imputeMissing,
                             onCheckedChange = { imputeMissing = it }
                         )
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                    Text("Sauvegarde & Transfert", style = MaterialTheme.typography.titleSmall)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { exportLauncher.launch("meat_pulse_backup.json") },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("📤 Exporter")
+                        }
+                        OutlinedButton(
+                            onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("📥 Importer")
+                        }
                     }
                 }
             }

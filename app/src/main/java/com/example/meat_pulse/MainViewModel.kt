@@ -1,16 +1,26 @@
 package com.example.meat_pulse
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.Room
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 import java.time.LocalDate
+
+data class MeatStreakInfo(
+    val currentDays: Int,
+    val maxDays: Int
+)
 
 class MainViewModel(
     private val dao: MealDao,
@@ -55,6 +65,29 @@ class MainViewModel(
         return Pair(totalGrams / count, totalCo2 / count)
     }
 
+    fun getStreakInfo(meals: List<MealEntry>, meatType: MeatType, today: LocalDate = LocalDate.now()): MeatStreakInfo {
+        if (meals.isEmpty()) return MeatStreakInfo(0, 0)
+        val todayEpoch = today.toEpochDay()
+        val minEpoch = meals.minOf { it.dateEpochDay }.coerceAtMost(todayEpoch)
+        val daysWithMeat = if (meatType == MeatType.NONE) {
+            meals.filter { it.meatType != MeatType.NONE }.map { it.dateEpochDay }.toSet()
+        } else {
+            meals.filter { it.meatType == meatType }.map { it.dateEpochDay }.toSet()
+        }
+
+        var running = 0
+        var maxStreak = 0
+        for (epoch in minEpoch..todayEpoch) {
+            if (epoch in daysWithMeat) {
+                running = 0
+            } else {
+                running += 1
+                if (running > maxStreak) maxStreak = running
+            }
+        }
+        return MeatStreakInfo(currentDays = running, maxDays = maxStreak)
+    }
+
     fun saveMeal(
         date: LocalDate,
         period: MealPeriod,
@@ -88,6 +121,69 @@ class MainViewModel(
         viewModelScope.launch {
             dao.deleteMeal(meal)
             onDeleted()
+        }
+    }
+
+    fun exportJournalToUri(uri: Uri, onResult: (Int, String?) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val meals = withContext(Dispatchers.IO) { dao.getAllMealsOnce() }
+                val jsonArray = JSONArray()
+                meals.forEach { meal ->
+                    val obj = JSONObject().apply {
+                        put("dateEpochDay", meal.dateEpochDay)
+                        put("mealPeriod", meal.mealPeriod.name)
+                        put("meatType", meal.meatType.name)
+                        put("portion", meal.portion.name)
+                        put("note", meal.note)
+                        put("updatedAt", meal.updatedAt)
+                    }
+                    jsonArray.put(obj)
+                }
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(jsonArray.toString(2).toByteArray(Charsets.UTF_8))
+                    }
+                }
+                onResult(meals.size, null)
+            } catch (e: Exception) {
+                onResult(0, e.localizedMessage ?: "Erreur lors de l'export")
+            }
+        }
+    }
+
+    fun importJournalFromUri(uri: Uri, onResult: (Int, String?) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val jsonText = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                        ?: throw IllegalStateException("Impossible de lire le fichier")
+                }
+                val jsonArray = JSONArray(jsonText)
+                val importedMeals = mutableListOf<MealEntry>()
+                for (i in 0 until jsonArray.length()) {
+                    val obj = jsonArray.getJSONObject(i)
+                    importedMeals.add(
+                        MealEntry(
+                            dateEpochDay = obj.getLong("dateEpochDay"),
+                            mealPeriod = MealPeriod.valueOf(obj.optString("mealPeriod", "LUNCH")),
+                            meatType = MeatType.valueOf(obj.optString("meatType", "NONE")),
+                            portion = Portion.valueOf(obj.optString("portion", "MEDIUM")),
+                            note = obj.optString("note", ""),
+                            updatedAt = obj.optLong("updatedAt", System.currentTimeMillis())
+                        )
+                    )
+                }
+                withContext(Dispatchers.IO) {
+                    importedMeals.forEach { meal ->
+                        dao.deleteMealBySlot(meal.dateEpochDay, meal.mealPeriod)
+                    }
+                    dao.insertMeals(importedMeals)
+                }
+                onResult(importedMeals.size, null)
+            } catch (e: Exception) {
+                onResult(0, e.localizedMessage ?: "Fichier invalide")
+            }
         }
     }
 

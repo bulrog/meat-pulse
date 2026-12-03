@@ -73,8 +73,8 @@ Transitioning towards more sustainable or balanced eating habits starts with awa
 | **Step 3.1** | **Adjustable Notification Volume** | Add a volume slider in settings to control the custom notification sound volume directly from the app. | ✅ Done |
 | **Step 3.2** | **Chart Axes & Units** | Clearly display X and Y axes and units (`g` or `kg CO2e` with min/mid/max labels, and dates/days on X) on trend charts. | ✅ Done |
 | **Step 3.3** | **Daily Bar Click Details** | Allow tapping any bar on the daily trend chart to select that day and display its logged meals below. | ✅ Done |
-| **Step 3.4** | **Journal Export & Import (JSON/CSV)** | Export the full meal history to a shareable file (for PC or another phone) and import an existing backup file. | ⏳ To do |
-| **Step 3.5** | **Meat-Free Streaks** | Display consecutive days without red meat and without white meat, days since last intake, and all-time personal records. | ⏳ To do |
+| **Step 3.4** | **Journal Export & Import (JSON/CSV)** | Export the full meal history to a shareable file (for PC or another phone) and import an existing backup file. | ✅ Done |
+| **Step 3.5** | **Meat-Free Streaks** | Display consecutive days without red meat and without white meat, days since last intake, and all-time personal records. | ✅ Done |
 | **Step 3.6** | **Fish Category (`FISH`)** | Add fish as a dedicated category (customizable portions, ~5 kg CO2e/kg factor, charts, and streaks integration). | ⏳ To do |
 | **Step 3.7** | **String Externalization & English (i18n)** | Extract all UI strings into `res/values/strings.xml` (FR) and `res/values-en/strings.xml` (EN) with an in-app language switcher. | ⏳ To do |
 
