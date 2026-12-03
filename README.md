@@ -66,6 +66,20 @@ Transitioning towards more sustainable or balanced eating habits starts with awa
 
 ---
 
+### Phase 3: Nouvelles fonctionnalités & Internationalisation (Planifié)
+
+| Étape | Titre | Description détaillée | Statut |
+| :--- | :--- | :--- | :---: |
+| **Étape 3.1** | **Volume des notifications réglable** | Ajouter un curseur de volume dans les réglages pour ajuster le volume du son de notification (ou utiliser le flux alarme/média/amplification logicielle si le canal système est trop bas). | ⏳ À faire |
+| **Étape 3.2** | **Axes et unités sur les graphiques** | Afficher clairement les axes et unités sur les graphiques de tendance : valeurs en Y (`g` ou `kg CO2e` avec repères min/max/intermédiaires) et dates/jours en X. | ⏳ À faire |
+| **Étape 3.3** | **Détail du jour au clic sur une barre** | Sur le graphique journalier, permettre de toucher une barre pour sélectionner ce jour précis et afficher en dessous la liste des repas saisis pour cette journée. | ⏳ À faire |
+| **Étape 3.4** | **Export & Import du journal (JSON/CSV)** | Ajouter dans les réglages la possibilité d'exporter tout l'historique vers un fichier (partageable vers PC/autre téléphone) et de réimporter un fichier existant. | ⏳ À faire |
+| **Étape 3.5** | **Streaks (séries sans viande)** | Afficher les séries de jours consécutifs sans viande rouge et sans viande blanche : nombre de jours actuels depuis la dernière consommation et record maximum atteint. | ⏳ À faire |
+| **Étape 3.6** | **Catégorie Poisson (`FISH`)** | Ajouter le poisson comme catégorie dédiée (portions personnalisables, facteur CO2e ~5 kg/kg, couleurs/icônes, prise en compte dans les graphiques et streaks). | ⏳ À faire |
+| **Étape 3.7** | **Externalisation des textes & Anglais (i18n)** | Extraire tous les textes de l'application dans `res/values/strings.xml` (FR) et `res/values-en/strings.xml` (EN), avec un sélecteur de langue dans les réglages. | ⏳ À faire |
+
+---
+
 ## 🎵 Credits & Attributions
 
 - Notification Sound: *"503492__larakaa__yumyum"* by [Larakaa on Freesound](https://freesound.org/people/Larakaa/sounds/503492/) (Creative Commons License).
