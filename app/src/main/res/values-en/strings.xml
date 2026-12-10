@@ -1,0 +1,144 @@
+<resources>
+    <string name="app_name">Meat Pulse</string>
+
+    <!-- Navigation & Titles -->
+    <string name="tab_entry">Log</string>
+    <string name="tab_history">History</string>
+    <string name="tab_trends">Trends</string>
+    <string name="tab_settings">Settings</string>
+    <string name="title_entry">Meat Pulse - Log Meal</string>
+    <string name="title_history">Meat Pulse - History</string>
+    <string name="title_trends">Meat Pulse - Trends</string>
+    <string name="title_settings">Meat Pulse - Settings</string>
+
+    <!-- Common -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="defaults">Defaults</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="understood">Got it</string>
+    <string name="source_prefix">🔗 Source: %1$s</string>
+
+    <!-- Enums -->
+    <string name="meat_none">None</string>
+    <string name="meat_white">White/Fish</string>
+    <string name="meat_red">Red</string>
+    <string name="portion_small">Small</string>
+    <string name="portion_medium">Medium</string>
+    <string name="portion_large">Large</string>
+    <string name="period_lunch">Lunch</string>
+    <string name="period_dinner">Dinner</string>
+
+    <!-- Quick Entry -->
+    <string name="step_when">1. Meal time</string>
+    <string name="step_meat">2. Meat type</string>
+    <string name="step_portion">3. Portion</string>
+    <string name="step_note">4. Meal description (optional)</string>
+    <string name="note_placeholder">e.g. Roast chicken &amp; fries, lasagna...</string>
+    <string name="estimated_impact">Estimated impact:</string>
+    <string name="impact_summary">%1$d g of meat  •  %2$s kg CO2e</string>
+    <string name="save_meal">Save this meal</string>
+    <string name="meal_saved">Meal (%1$s) saved!</string>
+
+    <!-- History -->
+    <string name="no_meals">No meals logged yet.</string>
+    <string name="no_meat_meal">Meat-free meal</string>
+    <string name="missing_meal">⚠️ Missing meal</string>
+    <string name="fill_meal">Fill</string>
+    <string name="fill_missing_title">Log missing meal</string>
+    <string name="edit_meal_title">Edit meal</string>
+    <string name="date_button">Date: %1$s</string>
+    <string name="label_period">Period</string>
+    <string name="label_meat_type">Meat type</string>
+    <string name="label_portion">Portion</string>
+    <string name="label_comment_opt">Comment (optional)</string>
+    <string name="comment_placeholder_short">e.g. Roast chicken...</string>
+    <string name="comment_placeholder_edit">e.g. Prepared meal...</string>
+
+    <!-- Analytics -->
+    <string name="streaks_title">🔥 Meat-free streaks</string>
+    <string name="streak_no_red">🥩 No red</string>
+    <string name="streak_no_white">🍗 No white/fish</string>
+    <string name="streak_no_meat">🥗 No meat</string>
+    <string name="streak_days_short">%1$d d</string>
+    <string name="streak_record">Best: %1$d d</string>
+    <string name="analysis_period">Analysis period</string>
+    <string name="metric_displayed">Displayed metric</string>
+    <string name="mode_7d">7 days</string>
+    <string name="mode_30d">30 days</string>
+    <string name="mode_year">Year</string>
+    <string name="metric_grams">Grams</string>
+    <string name="metric_co2">Carbon</string>
+    <string name="imputation_banner">ℹ️ Imputation active: missing meals are automatically filled with your 30-day average.</string>
+    <string name="total_over_period">Total over %1$s</string>
+    <string name="total_grams_text">%1$d g of meat</string>
+    <string name="total_co2_text">%1$s kg CO2e</string>
+    <string name="avg_per_day">Average: %1$s / day</string>
+    <string name="daily_evolution">Daily evolution (%1$s)</string>
+    <string name="meals_of_day">Meals on %1$s</string>
+    <string name="no_meals_for_day">No meals logged for this day.</string>
+    <string name="year_summary_title">%1$d Year Summary</string>
+    <string name="avg_per_month">%1$s / month on average</string>
+    <string name="monthly_averages_title">Monthly averages in %1$d (tap a month)</string>
+    <string name="month_detail_title">%1$s %2$d Details</string>
+    <string name="distribution_title">Logged meals breakdown</string>
+    <string name="dist_red">🥩 Red meat: %1$d meals</string>
+    <string name="dist_white">🍗 White meat / Fish: %1$d meals</string>
+    <string name="dist_none">🥗 Meat-free: %1$d meals</string>
+
+    <!-- Settings -->
+    <string name="section_language">Language / Langue</string>
+    <string name="lang_system">System</string>
+    <string name="lang_fr">Français</string>
+    <string name="lang_en">English</string>
+    <string name="section_notifications">Notifications</string>
+    <string name="daily_reminders">Daily reminders</string>
+    <string name="daily_reminders_desc">Receive a notification at 12:00 and 20:00</string>
+    <string name="reminders_enabled_msg">Reminders enabled for 12:00 and 20:00!</string>
+    <string name="reminders_disabled_msg">Reminders disabled.</string>
+    <string name="permission_denied_msg">Notification permission denied.</string>
+    <string name="custom_sound">Custom sound (Yum Yum)</string>
+    <string name="custom_sound_desc">Play the \'Yum Yum\' sound on notification</string>
+    <string name="sound_enabled_msg">Yum Yum sound enabled!</string>
+    <string name="sound_disabled_msg">Standard sound restored.</string>
+    <string name="sound_volume_label">Sound volume: %1$d%%</string>
+    <string name="test_notification">🔔 Test notification now</string>
+    <string name="test_notification_sent">Test notification sent (2s delay)...</string>
+    <string name="sound_credit">🎵 Sound by Larakaa on Freesound (CC License)</string>
+    <string name="section_white_meat">🍗🐟 White Meat / Fish</string>
+    <string name="section_red_meat">🥩 Red Meat (beef, lamb)</string>
+    <string name="portions_grams_label">Portion sizes in grams</string>
+    <string name="portion_small_g">Small (g)</string>
+    <string name="portion_medium_g">Medium (g)</string>
+    <string name="portion_large_g">Large (g)</string>
+    <string name="emission_factor_label">Emission factor</string>
+    <string name="emission_factor_field">Emission factor (kg CO2e / kg)</string>
+    <string name="section_data_trends">Data &amp; Trends</string>
+    <string name="impute_missing_title">Fill forgotten meals</string>
+    <string name="impute_missing_desc">Automatically apply your 30-day average consumption for any unlogged meal in trend calculations.</string>
+    <string name="backup_transfer_title">Backup &amp; Transfer</string>
+    <string name="btn_export">📤 Export</string>
+    <string name="btn_import">📥 Import</string>
+    <string name="export_success">%1$d meals exported successfully!</string>
+    <string name="export_error">Export error: %1$s</string>
+    <string name="import_confirm_title">Confirm import</string>
+    <string name="import_confirm_msg">Existing meals with the same date and period (Lunch/Dinner) will be replaced by those from the imported file. Continue?</string>
+    <string name="import_confirm_btn">Overwrite &amp; import</string>
+    <string name="import_success">%1$d meals imported (duplicates replaced)!</string>
+    <string name="import_error">Import error: %1$s</string>
+    <string name="settings_saved">Settings saved!</string>
+    <string name="defaults_restored">Default values restored.</string>
+
+    <!-- Help Dialogs -->
+    <string name="help_white_portions_title">White meat / fish portion sizes</string>
+    <string name="help_white_portions_desc">Public health nutrition guidelines generally estimate a standard adult portion at ~100-125g (a chicken breast, pork chop, or fish fillet). A small portion is ~70g, while a large portion is around 180-200g.</string>
+    <string name="help_white_co2_title">CO2e footprint (white meat / fish)</string>
+    <string name="help_white_co2_desc">Poultry and fish emit on average 5 to 7 kg CO2e per kg consumed, and pork around 6 to 8 kg CO2e/kg. The default standard average used is 6.0 kg CO2e/kg.</string>
+    <string name="help_red_portions_title">Red meat portion sizes</string>
+    <string name="help_red_portions_desc">Public health guidelines recommend limiting red meat to 500g per week (3-4 portions of 120-150g). An average burger patty or steak is ~125g, a small portion ~70-80g, and a large steak ~200-250g.</string>
+    <string name="help_red_co2_title">Red meat CO2e footprint</string>
+    <string name="help_red_co2_desc">Due to ruminant enteric fermentation (methane) and feed requirements, beef generates between 25 and 35 kg CO2e per kg of meat. The standard average used is ~27.0 kg CO2e/kg.</string>
+</resources>

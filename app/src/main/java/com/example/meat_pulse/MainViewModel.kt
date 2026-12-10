@@ -128,7 +128,9 @@ class MainViewModel(
         viewModelScope.launch {
             try {
                 val meals = withContext(Dispatchers.IO) { dao.getAllMealsOnce() }
-                val jsonArray = JSONArray()
+                val prefs = _userPreferences.value
+
+                val mealsArray = JSONArray()
                 meals.forEach { meal ->
                     val obj = JSONObject().apply {
                         put("dateEpochDay", meal.dateEpochDay)
@@ -138,11 +140,33 @@ class MainViewModel(
                         put("note", meal.note)
                         put("updatedAt", meal.updatedAt)
                     }
-                    jsonArray.put(obj)
+                    mealsArray.put(obj)
                 }
+
+                val settingsObj = JSONObject().apply {
+                    put("whiteSmallGrams", prefs.whiteSmallGrams.toDouble())
+                    put("whiteMediumGrams", prefs.whiteMediumGrams.toDouble())
+                    put("whiteLargeGrams", prefs.whiteLargeGrams.toDouble())
+                    put("whiteCo2PerKg", prefs.whiteCo2PerKg.toDouble())
+                    put("redSmallGrams", prefs.redSmallGrams.toDouble())
+                    put("redMediumGrams", prefs.redMediumGrams.toDouble())
+                    put("redLargeGrams", prefs.redLargeGrams.toDouble())
+                    put("redCo2PerKg", prefs.redCo2PerKg.toDouble())
+                    put("imputeMissingMeals", prefs.imputeMissingMeals)
+                    put("customSoundEnabled", prefs.customSoundEnabled)
+                    put("notificationVolume", prefs.notificationVolume.toDouble())
+                    put("appLanguage", prefs.appLanguage)
+                }
+
+                val rootObj = JSONObject().apply {
+                    put("version", 2)
+                    put("settings", settingsObj)
+                    put("meals", mealsArray)
+                }
+
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use { out ->
-                        out.write(jsonArray.toString(2).toByteArray(Charsets.UTF_8))
+                        out.write(rootObj.toString(2).toByteArray(Charsets.UTF_8))
                     }
                 }
                 onResult(meals.size, null)
@@ -158,8 +182,36 @@ class MainViewModel(
                 val jsonText = withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
                         ?: throw IllegalStateException("Impossible de lire le fichier")
+                }.trim()
+
+                val jsonArray: JSONArray
+                if (jsonText.startsWith("[")) {
+                    // Ancien format (tableau de repas uniquement)
+                    jsonArray = JSONArray(jsonText)
+                } else {
+                    val rootObj = JSONObject(jsonText)
+                    jsonArray = rootObj.optJSONArray("meals") ?: JSONArray()
+
+                    rootObj.optJSONObject("settings")?.let { s ->
+                        val current = _userPreferences.value
+                        val restoredPrefs = UserPreferences(
+                            whiteSmallGrams = s.optDouble("whiteSmallGrams", current.whiteSmallGrams.toDouble()).toFloat(),
+                            whiteMediumGrams = s.optDouble("whiteMediumGrams", current.whiteMediumGrams.toDouble()).toFloat(),
+                            whiteLargeGrams = s.optDouble("whiteLargeGrams", current.whiteLargeGrams.toDouble()).toFloat(),
+                            whiteCo2PerKg = s.optDouble("whiteCo2PerKg", current.whiteCo2PerKg.toDouble()).toFloat(),
+                            redSmallGrams = s.optDouble("redSmallGrams", current.redSmallGrams.toDouble()).toFloat(),
+                            redMediumGrams = s.optDouble("redMediumGrams", current.redMediumGrams.toDouble()).toFloat(),
+                            redLargeGrams = s.optDouble("redLargeGrams", current.redLargeGrams.toDouble()).toFloat(),
+                            redCo2PerKg = s.optDouble("redCo2PerKg", current.redCo2PerKg.toDouble()).toFloat(),
+                            imputeMissingMeals = s.optBoolean("imputeMissingMeals", current.imputeMissingMeals),
+                            customSoundEnabled = s.optBoolean("customSoundEnabled", current.customSoundEnabled),
+                            notificationVolume = s.optDouble("notificationVolume", current.notificationVolume.toDouble()).toFloat(),
+                            appLanguage = s.optString("appLanguage", current.appLanguage)
+                        )
+                        updatePreferences(restoredPrefs)
+                    }
                 }
-                val jsonArray = JSONArray(jsonText)
+
                 val importedMeals = mutableListOf<MealEntry>()
                 for (i in 0 until jsonArray.length()) {
                     val obj = jsonArray.getJSONObject(i)
