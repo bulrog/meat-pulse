@@ -94,9 +94,13 @@ class MainViewModel(
         meatType: MeatType,
         portion: Portion,
         note: String = "",
+        replaceExisting: Boolean = false,
         onSaved: () -> Unit = {}
     ) {
         viewModelScope.launch {
+            if (replaceExisting) {
+                dao.deleteMealBySlot(date.toEpochDay(), period)
+            }
             dao.insertMeal(
                 MealEntry(
                     dateEpochDay = date.toEpochDay(),

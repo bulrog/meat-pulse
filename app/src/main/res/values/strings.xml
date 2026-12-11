@@ -42,6 +42,9 @@
     <string name="impact_summary">%1$d g de viande  •  %2$s kg CO2e</string>
     <string name="save_meal">Enregistrer ce repas</string>
     <string name="meal_saved">Repas (%1$s) enregistré !</string>
+    <string name="overwrite_meal_title">Repas déjà existant</string>
+    <string name="overwrite_meal_msg">Un repas est déjà enregistré pour ce moment (%1$s). Voulez-vous le remplacer ?</string>
+    <string name="overwrite_meal_btn">Remplacer</string>
 
     <!-- History -->
     <string name="no_meals">Aucun repas enregistré pour le moment.</string>

@@ -33,8 +33,10 @@ fun QuickEntryScreen(
     var showDatePicker by remember { mutableStateOf(false) }
 
     val userPrefs by viewModel.userPreferences.collectAsState()
+    val allMeals by viewModel.allMeals.collectAsState()
 
     val context = LocalContext.current
+    var showOverwriteDialog by remember { mutableStateOf(false) }
     var snackbarMessage by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val shortDateFormatter = remember { DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault()) }
@@ -44,6 +46,31 @@ fun QuickEntryScreen(
             snackbarHostState.showSnackbar(it)
             snackbarMessage = null
         }
+    }
+
+    if (showOverwriteDialog) {
+        val periodStr = stringResource(selectedPeriod.labelRes)
+        AlertDialog(
+            onDismissRequest = { showOverwriteDialog = false },
+            title = { Text(stringResource(R.string.overwrite_meal_title)) },
+            text = { Text(stringResource(R.string.overwrite_meal_msg, periodStr)) },
+            confirmButton = {
+                Button(onClick = {
+                    showOverwriteDialog = false
+                    viewModel.saveMeal(selectedDate, selectedPeriod, selectedMeat, selectedPortion, note, replaceExisting = true) {
+                        snackbarMessage = context.getString(R.string.meal_saved, periodStr)
+                        note = ""
+                    }
+                }) {
+                    Text(stringResource(R.string.overwrite_meal_btn))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showOverwriteDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 
     if (showDatePicker) {
@@ -159,10 +186,17 @@ fun QuickEntryScreen(
 
             Button(
                 onClick = {
-                    val periodStr = context.getString(selectedPeriod.labelRes)
-                    viewModel.saveMeal(selectedDate, selectedPeriod, selectedMeat, selectedPortion, note) {
-                        snackbarMessage = context.getString(R.string.meal_saved, periodStr)
-                        note = ""
+                    val exists = allMeals.any {
+                        it.dateEpochDay == selectedDate.toEpochDay() && it.mealPeriod == selectedPeriod
+                    }
+                    if (exists) {
+                        showOverwriteDialog = true
+                    } else {
+                        val periodStr = context.getString(selectedPeriod.labelRes)
+                        viewModel.saveMeal(selectedDate, selectedPeriod, selectedMeat, selectedPortion, note) {
+                            snackbarMessage = context.getString(R.string.meal_saved, periodStr)
+                            note = ""
+                        }
                     }
                 },
                 modifier = Modifier

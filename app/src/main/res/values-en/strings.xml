@@ -42,6 +42,9 @@
     <string name="impact_summary">%1$d g of meat  •  %2$s kg CO2e</string>
     <string name="save_meal">Save this meal</string>
     <string name="meal_saved">Meal (%1$s) saved!</string>
+    <string name="overwrite_meal_title">Meal already exists</string>
+    <string name="overwrite_meal_msg">A meal is already logged for this slot (%1$s). Do you want to replace it?</string>
+    <string name="overwrite_meal_btn">Replace</string>
 
     <!-- History -->
     <string name="no_meals">No meals logged yet.</string>
